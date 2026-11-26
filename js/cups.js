@@ -1,48 +1,70 @@
+const BoughtStyle = { 
+    "background-color": "#6b6155", 
+    "color": "#000000",
+    "box-shadow": "0 0 15px #aca195, inset 0 0 10px rgba(255, 254, 253, 0.61)"
+};
+const BoughtStyleMilk = { 
+    "background-color": "#d8d4d0", 
+    "color": "#000000",
+    "box-shadow": "0 0 15px #ffffff, inset 0 0 10px rgba(255, 255, 255, 0.61)"
+};
+function getUpgradeStyle(upgrade, themeType) {
+    if (hasUpgrade(upgrade.layer, upgrade.id)) {
+
+        if (themeType === 'milk') return BoughtStyleMilk;
+        return BoughtStyle;
+    }
+    return {};
+}
+
+// Milk per second, used by both update() and the Milk Station display
+function getMilkGain() {
+    let milkGain = player.points.add(1).pow(0.125)
+
+    if (hasUpgrade('c', 25)) milkGain = milkGain.times(upgradeEffect('c', 25))
+    milkGain = milkGain.times(buyableEffect('b', 12))
+    if (hasUpgrade('c', 44)) milkGain = milkGain.times(upgradeEffect('c', 44))
+    if (hasUpgrade('p', 14)) milkGain = milkGain.times(upgradeEffect('p', 14))
+    milkGain = milkGain.times(buyableEffect('l', 53))
+    if (hasUpgrade('c', 51)) milkGain = milkGain.times(upgradeEffect('c', 51))
+    if (hasUpgrade('p', 23)) milkGain = milkGain.times(upgradeEffect('p', 23))
+    if (hasUpgrade('w', 13)) milkGain = milkGain.times(upgradeEffect('w', 13))
+    if (hasUpgrade('p', 31)) milkGain = milkGain.times(upgradeEffect('p', 31))
+    if (hasUpgrade('p', 33)) milkGain = milkGain.times(upgradeEffect('p', 33))
+    if (hasUpgrade('c', 73)) milkGain = milkGain.times(upgradeEffect('c', 73))
+    if (hasUpgrade('w', 24)) milkGain = milkGain.times(upgradeEffect('w', 24))
+
+    if (hasMilestone('hq', 0)) milkGain = milkGain.pow(1.1)
+    milkGain = milkGain.pow(buyableEffect('hq', 12))
+
+    return milkGain
+}
 addLayer("c", {
-    name: "Coffee Cups", // This is optional, only used in a few places, If absent it just uses the layer id.
-    symbol: "C", // This appears on the layer's node. Default is the id with the first letter capitalized
-    position: 0, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
+    name: "Coffee Cups", 
+    symbol: "C", 
+    position: 0,
     startData() { return {
         unlocked: true,
 		points: new Decimal(0),
-        milk: new Decimal(0), // Tracks the number of Milk the player has
+        milk: new Decimal(0), 
         milkTabUnlocked: false,
     }},
     color: "#56514b",
-    requires: new Decimal(10), // Can be a function that takes requirement increases into account
-    resource: "Coffee Cups", // Name of prestige currency
-    baseResource: "Beans", // Name of resource prestige is based on
-    baseAmount() {return player.points}, // Get the current amount of baseResource
-    type: "static", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
-    exponent: 1.375, // Prestige currency exponent
-    gainMult() { // Calculate the multiplier for main currency from bonuses
-        mult = new Decimal(1)
-        return mult
-    },
-    gainExp() { // Calculate the exponent on main currency from bonuses
-        return new Decimal(1)
-    },
-    autoPrestige() {
-        // 🌟 SAFETY UPGRADE: Turn off autoPrestige if they have passive generation active!
-        // This ensures the engine doesn't accidentally run both systems at once.
-        if (hasMilestone('s', 2)) return false; 
-        if (hasMilestone('s', 1)) return true;
-        return false;
-    },
+    requires: new Decimal(10), 
+    resource: "Coffee Cups", 
+    baseResource: "Beans", 
+    baseAmount() {return player.points}, 
+    type: "static",
+    exponent: 1.375, 
     
     canBuyMax() { 
         let hasUnlockMilestone = hasMilestone('s', 0) || hasMilestone('p', 0);
-        let automationIsOff = !hasMilestone('s', 1) && !hasMilestone('s', 2);
-        return hasUnlockMilestone && automationIsOff; 
+        return hasUnlockMilestone; 
     },
-
-    // 🌟 THE STAR 3 ERA PASSIVE GENERATION ENGINE 🌟
-    // Automatically runs smoothly every single game frame tick!
     passiveGeneration() {
          if (hasMilestone('s', 2)) {
-            let basePassive = new Decimal(23);
+            let basePassive = new Decimal(10);
             
-            // 🌌 WAREHOUSE OVERCLOCK: If you buy Upgrade 12, ADD the scaling factor cleanly!
             if (hasUpgrade('w', 12)) {
                 basePassive = basePassive.add(upgradeEffect('w', 12));
             }
@@ -58,17 +80,24 @@ addLayer("c", {
             if (hasUpgrade('w', 25)) {
                 basePassive = basePassive.times(upgradeEffect('w', 25));
             }
+            if (hasUpgrade('c', 64)) {
+                basePassive = basePassive.times(3);
+            }
+            // Secret: 5 Stars give x5 passive Coffee Cups (not mentioned in the milestone)
+            if (hasMilestone('s', 4)) {
+                basePassive = basePassive.times(5);
+            }
+            if (hasUpgrade('hq', 36)) {
+                basePassive = basePassive.times(1e3); // Coffee Conglomerate
+            }
             return basePassive;
         }
         
-        return new Decimal(0); // Locked out during the early game layers
+        return new Decimal(0);
     },
     canReset() {
-        // If passive generation is active (Star Milestone 2 / 3 Stars), 
-        // hard-lock manual resets to FALSE instantly.
         if (hasMilestone('s', 2)) return false;
 
-        // Otherwise, allow standard manual resets if they have enough Beans!
         return player.points.gte(getNextAt("c"));
     },
     resetsNothing() { 
@@ -76,23 +105,8 @@ addLayer("c", {
     },
     
     update(diff) {
-       if (player.c.milkTabUnlocked) {  
-            
-            let milkGain = player.points.add(1).pow(0.125)
-            
-            if (hasUpgrade('c', 25)) {milkGain = milkGain.times(upgradeEffect('c', 25))}
-            if (buyableEffect('b', 12))milkGain = milkGain.times(buyableEffect('b', 12))
-
-            if (hasUpgrade('c', 44)) {milkGain = milkGain.times(upgradeEffect('c', 44))}
-            if (hasUpgrade('p', 14)) {milkGain = milkGain.times(upgradeEffect('p', 14))}
-            if (buyableEffect('l', 53)) milkGain = milkGain.times(buyableEffect('l', 53))
-            if (hasUpgrade('c', 51)) milkGain = milkGain.times(upgradeEffect('c', 51))
-            if (hasUpgrade('p', 23)) {milkGain = milkGain.times(upgradeEffect('p', 23))}
-            if (hasUpgrade('w', 13)) {milkGain = milkGain.times(upgradeEffect('w', 13))}
-            if (hasUpgrade('p', 31)) {milkGain = milkGain.times(upgradeEffect('p', 31))}
-            if (hasUpgrade('p', 33)) milkGain = milkGain.times(upgradeEffect('p', 33))
-            if (hasUpgrade('c', 73)) milkGain = milkGain.times(upgradeEffect('c', 73))
-            player.c.milk = player.c.milk.add(milkGain.times(diff));
+        if (player.c.milkTabUnlocked) {
+            player.c.milk = player.c.milk.add(getMilkGain().times(diff));
         }
         
     },
@@ -100,6 +114,7 @@ addLayer("c", {
     tabFormat: {
         // Tab 1
         "Brewing": {
+            buttonStyle: { "border-radius": "12px", "padding": "5px 15px" },
             content: [
                 "main-display",
                 function() {
@@ -116,34 +131,17 @@ addLayer("c", {
         },
         // Tab 2
         "Milk Station": {
+            buttonStyle: { "border-radius": "12px", "padding": "5px 15px" },
             unlocked() { return player.c.milkTabUnlocked }, 
             content: [
                 "main-display",
                 "blank",
                 ["display-text", function() {
-                    let milkGain = player.points.add(1).pow(0.125);
-                    if (hasUpgrade('c', 25)) milkGain = milkGain.times(upgradeEffect('c', 25));
-                    milkGain = milkGain.times(buyableEffect('b', 12));
                     return "You have <h2 style='color: #FDFEFE; text-shadow: 0 0 5px #BDC3C7;'>" + format(player.c.milk) + "</h2> Milk."
                 }],
                 
                 ["display-text", function() {
-                    let milkGain = player.points.add(1).pow(0.125)
-                    
-                     if (hasUpgrade('c', 25)) milkGain = milkGain.times(upgradeEffect('c', 25))
-                    milkGain = milkGain.times(buyableEffect('b', 12))
-
-                    if (hasUpgrade('c', 44)) milkGain = milkGain.times(upgradeEffect('c', 44))
-                    if (hasUpgrade('p', 14)) milkGain = milkGain.times(upgradeEffect('p', 14))
-                    if (buyableEffect('l', 53)) {milkGain = milkGain.times(buyableEffect('l', 53))}
-                    if (hasUpgrade('c', 51)) milkGain = milkGain.times(upgradeEffect('c', 51));
-                    if (hasUpgrade('p', 23)) milkGain = milkGain.times(upgradeEffect('p', 23));
-                    if (hasUpgrade('w', 13)) milkGain = milkGain.times(upgradeEffect('w', 13));
-                    if (hasUpgrade('p', 31)) milkGain = milkGain.times(upgradeEffect('p', 31));
-                    if (hasUpgrade('p', 33)) milkGain = milkGain.times(upgradeEffect('p', 33));
-                    if (hasUpgrade('c', 73)) milkGain = milkGain.times(upgradeEffect('c', 73));
-                    if (hasUpgrade('w', 24)) {milkGain = milkGain.times(upgradeEffect('w', 24));}
-                    return "(+" + format(milkGain) + "/sec)"
+                    return "(+" + format(getMilkGain()) + "/sec)"
                 }],
                 "blank",
                 "hr",
@@ -162,16 +160,15 @@ addLayer("c", {
     layerShown(){return true},
 
     doReset(resettingLayer) {
-        if (resettingLayer == "s" || resettingLayer == "w") {
-            player.c.points = new Decimal(0);         // Coffee Cups
-            player.c.milk = new Decimal(0);           // Clear Milk back to 0
-            player.c.milkTabUnlocked = false;         // Lock the Milk Station tab
-            player.c.upgrades = [];                   // Ppurchased upgrades array 
-            return;                                   
+        if (resettingLayer == "s" || resettingLayer == "w" || resettingLayer == "hq") {
+            layerDataReset(this.layer); 
+            return;
         }
+        
+        // Milk upgrades (rows 4, 5 and 7) are kept, coffee upgrades are lost
         if (layers[resettingLayer].row > this.row) {
-            player.c.points = new Decimal(0); 
-            player.c.upgrades = player.c.upgrades.filter(upg => String(upg).startsWith('4') || String(upg).startsWith('5'));
+            player.c.points = new Decimal(0);
+            player.c.upgrades = player.c.upgrades.filter(upg => ['4', '5', '7'].includes(String(upg)[0]));
         }
     },
     
@@ -186,13 +183,15 @@ addLayer("c", {
             effect() {
                 return player[this.layer].points.add(1).pow(0.84)
             },
-         effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
+            effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
+            style() { return getUpgradeStyle(this) }
         },
         12: {
             title: "Normal Cups",
             description: "x2 Beans.",
             cost: new Decimal(2),
             unlocked() { return hasUpgrade('c', 11) },
+            style() { return getUpgradeStyle(this) }
         },
         13: {
             title: "CoFFee BeAnS",
@@ -203,12 +202,15 @@ addLayer("c", {
             },
             unlocked() { return hasUpgrade('c', 12) },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
+            style() { return getUpgradeStyle(this) }
+            
         },
         14: {
             title: "Caffeine Rush",
             description: "You need this now.. x4 Beans.",
             cost: new Decimal(5),
             unlocked() { return hasUpgrade('c', 13) },
+            style() { return getUpgradeStyle(this) }
         },
         15: {
             title: "Beans Go Brrr",
@@ -216,21 +218,20 @@ addLayer("c", {
             cost: new Decimal(6),
             effect() {
                 let baseEffect = player.points.add(1).pow(0.41);
-                
-                if (baseEffect.gt("1e400")) {
-                    let excess = baseEffect.div("1e400");
-                    baseEffect = new Decimal("1e400").times(excess.pow(0.1));
-                }
-                return baseEffect;
+                // 5k Data milestone weakens the softcap a little (this one feeds on Beans, so careful)
+                let power = hasMilestone('dev', 1) ? 0.15 : 0.05;
+                return softcap(baseEffect, new Decimal("1e400"), new Decimal(power));
             },
-            effectDisplay() { 
-                let rawEffect = player.points.add(1).pow(0.41);
-                if (rawEffect.gt("1e400")) {
-                    return "<span style='color: #cd0b0b; font-weight: bold;'>" + format(this.effect()) + "x (softcapped)</span>";
+            effectDisplay() {
+                let currentEffect = this.effect();
+
+                if (currentEffect.gte("1e400")) {
+                    return "<span style='color: #cd0b0b; font-weight: bold;'>" + format(currentEffect) + "x (softcapped)</span>";
                 }
-                return format(this.effect()) + "x"; 
+                return format(currentEffect) + "x"; 
             },
             unlocked() { return hasUpgrade('c', 14) },
+            style() { return getUpgradeStyle(this) }
         },
         21: {
             title: "Premium Roast",
@@ -240,6 +241,7 @@ addLayer("c", {
             unlocked() {
                 return hasUpgrade('p', 12)
             },
+            style() { return getUpgradeStyle(this) }
         },
         22: {
             title: "Expert Supervision",
@@ -255,6 +257,7 @@ addLayer("c", {
             unlocked() { 
                 return hasMilestone('b', 0); 
             },
+            style() { return getUpgradeStyle(this) }
         },
         23: {
             title: "Cup of the Day",
@@ -270,6 +273,7 @@ addLayer("c", {
             unlocked() {
                 return hasUpgrade('c', 22)
             },
+            style() { return getUpgradeStyle(this) }
         },
         24: {
             title: "Milk Steamers",
@@ -279,6 +283,7 @@ addLayer("c", {
                 player.c.milkTabUnlocked = true;
             },
             unlocked() { return hasUpgrade('c', 23) },
+            style() { return getUpgradeStyle(this) }
         },
         25: {
             title: "Expert Frothing",
@@ -293,54 +298,58 @@ addLayer("c", {
             unlocked() { 
                 return hasUpgrade('c', 41) 
             },
+            style() { return getUpgradeStyle(this) }
         },
         31: {
             title: "Caffeine Lab Synergy",
             description: "Total Research Points multiply Beans.",
-            cost: new Decimal(92),
-            unlocked() { return hasMilestone('s', 1) }, // 🌟 Requires Star Milestone 1 (2 Stars)
+            cost: new Decimal(60),
+            unlocked() { return hasMilestone('s', 1) },
             effect() { 
                  let totalRPCreated = getBuyableAmount('l', 11).add(getBuyableAmount('l', 12));
                 return new Decimal(1.05).pow(totalRPCreated);
             },
-            effectDisplay() { return format(this.effect()) + "x" }
+            effectDisplay() { return format(this.effect()) + "x" },
+            style() { return getUpgradeStyle(this) }
         },
         32: {
             title: "Crowd Catalysis",
             description: "Customers boost Bean gain.",
-            cost: new Decimal(100),
+            cost: new Decimal(70),
             unlocked() { return hasUpgrade('c', 31) },
             effect() { 
                 return player.p.customers.add(1).pow(0.08); 
             },
-            effectDisplay() { return format(this.effect()) + "x" }
+            effectDisplay() { return format(this.effect()) + "x" },
+            style() { return getUpgradeStyle(this) }
         },
         33: {
             title: "BEANZ TAKE OVER",
             description: "Beans multiply Beans.",
-            cost: new Decimal(120),
+            cost: new Decimal(72),
             unlocked() { return hasUpgrade('c', 32) },
             effect() {
                 return player.points.add(1).pow(0.045)
             },
             effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
-            
+            style() { return getUpgradeStyle(this) }
         },
         34: {
             title: "Scientific Franchise",
             description: "Customers are multiplied by Classic Macchiato recipe level.",
-            cost: new Decimal(166),
+            cost: new Decimal(80),
             unlocked() { return hasUpgrade('c', 33) },
             effect() {
                 let macchLevel = getBuyableAmount('l', 51);
                 return macchLevel.times(2).add(1); 
             },
-            effectDisplay() { return format(this.effect()) + "x" }
+            effectDisplay() { return format(this.effect()) + "x" },
+            style() { return getUpgradeStyle(this) }
         },
         35: {
             title: "The Grand Espresso",
             description: "Every upgrade purchased x1.12 boost Espresso Lab Recipes.",
-            cost: new Decimal(208),
+            cost: new Decimal(120),
             unlocked() { return hasUpgrade('c', 34) },
             effect() {
                 let totalUpgs = (player.c.upgrades?.length || 0) + 
@@ -348,7 +357,8 @@ addLayer("c", {
                                 (player.b.upgrades?.length || 0);
                 return new Decimal(1.12).pow(totalUpgs);
             },
-            effectDisplay() { return format(this.effect()) + "x" }
+            effectDisplay() { return format(this.effect()) + "x" },
+            style() { return getUpgradeStyle(this) }
         },
         61: {
             title: "ULTIMATE VIP Brewing",
@@ -363,11 +373,12 @@ addLayer("c", {
                 return new Decimal(0);
             },
             effectDisplay() { return "+" + format(this.effect(), 2) + "/s" },
+            style() { return getUpgradeStyle(this) }
         },
         62: {
             title: "Caffeinated Brainstorming",
             description: "Coffee Cups divide Lab Upgrade costs.",
-            cost: new Decimal(1.5e4),
+            cost: new Decimal(5e4),
             unlocked() { return hasUpgrade('c', 61) },
             effect() {
                 let cupsLog = player.c.points.add(1).log10();
@@ -375,6 +386,7 @@ addLayer("c", {
                 return new Decimal(1.5).pow(cupsLog);
             },
             effectDisplay() { return " /" + format(this.effect()) },
+            style() { return getUpgradeStyle(this) }
         },
         63: {
             title: "Self-Refilling Cups",
@@ -387,22 +399,24 @@ addLayer("c", {
                 
                 return cupsLog.pow(1.12);
             },
-            effectDisplay() { return format(this.effect()) + "x" }
+            effectDisplay() { return format(this.effect()) + "x" },
+            style() { return getUpgradeStyle(this) }
         },
         64: {
             title: "Extra Spicy Beans",
-            description: "1e20x Beans.",
-            cost: new Decimal(3e6),
+            description: "1e20x Beans & 3x Coffee Cups.",
+            cost: new Decimal(3e5),
             unlocked() { return hasUpgrade('c', 63) },
             effect() {
                 return new Decimal("1e20");
             },
-            effectDisplay() { return format(this.effect()) + "x" }
+            effectDisplay() { return format(this.effect()) + "x" },
+            style() { return getUpgradeStyle(this) }
         },
         65: {
             title: "MATRIX DIVIDER",
             description: "Divide Lab Upgrade costs one last time...",
-            cost: new Decimal(3e10),
+            cost: new Decimal(5e10),
             unlocked() { return hasUpgrade('c', 64) },
             effect() {
                 let cups = player.c.points;
@@ -411,6 +425,7 @@ addLayer("c", {
                 return new Decimal(1.28).pow(cupsLog2);
             },
             effectDisplay() { return "/" + format(this.effect(), 2) },
+            style() { return getUpgradeStyle(this) }
         },
         
         // --- MILK UPGRADES ---
@@ -419,17 +434,17 @@ addLayer("c", {
             description: "Milk multiplies Beans.",
             cost: new Decimal(250),
             effect() {
-                let baseEffect = player.c.milk.add(1).pow(0.4);
-                if (baseEffect.gt("1e150")) {
-                    let excess = baseEffect.div("1e150");
-                    baseEffect = new Decimal("1e150").times(excess.pow(0.1));
+                let baseEffect = player.c.milk.add(1).pow(0.35);
+                if (baseEffect.gt("1e100")) {
+                    let excess = baseEffect.div("1e100");
+                    baseEffect = new Decimal("1e100").times(excess.pow(0.1));
                 }
                 return baseEffect;
             },
             effectDisplay() { 
-                let rawEffect = player.c.milk.add(1).pow(0.4);
+                let rawEffect = player.c.milk.add(1).pow(0.35);
                 
-                if (rawEffect.gt("1e150")) {
+                if (rawEffect.gt("1e100")) {
                     return "<span style='color: #cd0b0b; font-weight: bold;'>" + format(this.effect()) + "x (softcapped)</span>";
                 }
                 return format(this.effect()) + "x"; 
@@ -438,7 +453,8 @@ addLayer("c", {
             currencyInternalName: "milk",
             currencyLayer: "c",
             currencyLocation() { return player.c },
-            unlocked() { return hasUpgrade('c', 24) } 
+            unlocked() { return hasUpgrade('c', 24) } ,
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         42: {
             title: "Creamy Froth",
@@ -454,7 +470,8 @@ addLayer("c", {
             currencyInternalName: "milk",
             currencyLayer: "c",
             currencyLocation() { return player.c },
-            unlocked() { return hasUpgrade('c', 41) }
+            unlocked() { return hasUpgrade('c', 41) },
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         43: {
             title: "Pasteurization",
@@ -470,7 +487,8 @@ addLayer("c", {
             currencyInternalName: "milk",
             currencyLayer: "c",
             currencyLocation() { return player.c },
-            unlocked() { return hasUpgrade('c', 42) }
+            unlocked() { return hasUpgrade('c', 42) },
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         44: {
             title: "Chilled Tanks",
@@ -486,14 +504,15 @@ addLayer("c", {
             currencyInternalName: "milk",
             currencyLayer: "c",
             currencyLocation() { return player.c },
-            unlocked() { return hasUpgrade('c', 43) }
+            unlocked() { return hasUpgrade('c', 43) },
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         45: {
             title: "You may order now!",
             description: "Milk multiplies Customers.",
             cost: new Decimal(2e9),
             effect() {
-                return player[this.layer].milk.add(1).pow(0.30);
+                return player[this.layer].milk.add(1).pow(0.2);
             },
             effectDisplay() { 
                 return format(upgradeEffect(this.layer, this.id)) + "x" 
@@ -502,16 +521,14 @@ addLayer("c", {
             currencyInternalName: "milk",
             currencyLayer: "c",
             currencyLocation() { return player.c },
-            unlocked() { return hasUpgrade('c', 44) }
+            unlocked() { return hasUpgrade('c', 44) },
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         
         51: {
             title: "Milk Chemistry",
-            description: "Milk multiplied by Baristas.",
-            cost: new Decimal(1e49), 
-            unlocked() { 
-                return hasMilestone('s', 1); 
-            },
+            description: "Milk is boosted by Baristas.",
+            cost: new Decimal(1e24),
             effect() {
                 return player.b.points.pow(1.75).add(1.25);
             },
@@ -520,15 +537,16 @@ addLayer("c", {
             currencyInternalName: "milk",
             currencyLayer: "c",
             currencyLocation() { return player.c },
-            unlocked() { return hasMilestone('s', 1) }
+            unlocked() { return hasMilestone('s', 1) },
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         52: {
             title: "Premium Marketing",
             description: "Milk boosts VIP Customers.",
-            cost: new Decimal("1e98"), 
+            cost: new Decimal("1e32"), 
             
             effect() {
-                let baseMilkGen = player.points.add(1).pow(0.09);
+                let baseMilkGen = player[this.layer].milk.add(1).pow(0.09);
                 return baseMilkGen.add(1).log10().times(0.5).add(1);
             },
             effectDisplay() { return format(this.effect()) + "x" },
@@ -536,15 +554,16 @@ addLayer("c", {
             currencyInternalName: "milk",
             currencyLayer: "c",
             currencyLocation() { return player.c },
-            unlocked() { return hasMilestone('p', 1) }
+            unlocked() { return hasMilestone('p', 1) },
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         53: {
             title: "Elites like Milk",
             description: "Milk boosts VIP Customers again.",
-            cost: new Decimal("1e108"), 
+            cost: new Decimal("1e36"), 
             
             effect() {
-                let baseMilkGen = player.points.add(1).pow(0.64);
+                let baseMilkGen = player[this.layer].milk.add(1).pow(0.64);
                 return baseMilkGen.add(1).log10().times(0.55).add(1);
             },
             effectDisplay() { return format(this.effect()) + "x" },
@@ -552,12 +571,13 @@ addLayer("c", {
             currencyInternalName: "milk",
             currencyLayer: "c",
             currencyLocation() { return player.c },
-            unlocked() { return hasUpgrade('c', 52) }
+            unlocked() { return hasUpgrade('c', 52) },
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         54: {
             title: "What makes Beans + Milk?",
             description: "Milk multiplies Beans.",
-            cost: new Decimal("4.5e145"),
+            cost: new Decimal("1e38"),
             effect() {
                 return player[this.layer].milk.add(1.25).pow(0.055);
             },
@@ -568,17 +588,18 @@ addLayer("c", {
             currencyInternalName: "milk",
             currencyLayer: "c",
             currencyLocation() { return player.c },
-            unlocked() { return hasUpgrade('c', 53) }
+            unlocked() { return hasUpgrade('c', 53) },
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         55: {
             title: "The Grand Macchiato",
             description: "Milk floods the Espresso Lab Recipes.",
-            cost: new Decimal("1e183"), 
+            cost: new Decimal("1e70"), 
             unlocked() { 
                 return hasUpgrade('c', 54);
             },
             effect() {
-                let milkExponentSteps = player.c.milk.add(1).log10();
+                let milkExponentSteps = player[this.layer].milk.add(1).log10();
                 let baseEffect = new Decimal(1.055).pow(milkExponentSteps);
                 
                 if (hasUpgrade('c', 74)) {
@@ -592,15 +613,16 @@ addLayer("c", {
             currencyLocation() { return player.c },
             effectDisplay() { 
                 return format(this.effect()) + "x" 
-            }
+            },
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         71: {
             title: "Premium Blending",
             description: "Milk boosts VIP Customers.",
-            cost: new Decimal("1e426"), 
+            cost: new Decimal("1e247"), 
             
             effect() {
-                let baseMilkGen = player.points.add(1).pow(0.45);
+                let baseMilkGen = player[this.layer].milk.add(1).pow(0.45);
                 return baseMilkGen.add(1).log10().times(0.5).add(1);
             },
             effectDisplay() { return format(this.effect()) + "x" },
@@ -608,12 +630,13 @@ addLayer("c", {
             currencyInternalName: "milk",
             currencyLayer: "c",
             currencyLocation() { return player.c },
-            unlocked() { return hasMilestone('s', 3) }
+            unlocked() { return hasMilestone('s', 3) },
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         72: {
             title: "Automation Tuning",
-            description: "How can Milk boost a VIP Party?",
-            cost: new Decimal("4.61e461"),
+            description: "Milk boosts a VIP Party?",
+            cost: new Decimal("1e376"),
             currencyDisplayName: "Milk",
             currencyInternalName: "milk",
             currencyLayer: "c",
@@ -625,27 +648,37 @@ addLayer("c", {
                 return new Decimal(1.05).pow(milkLog);
             },
             effectDisplay() { return format(this.effect()) + "x" },
-            
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         73: {
             title: "No milk = no Coffee?",
             description: "Coffee Cups boost Milk",
-            cost: new Decimal("1e563"),
+            cost: new Decimal("1e378"),
             currencyDisplayName: "Milk",
             currencyInternalName: "milk",
             currencyLayer: "c",
             unlocked() { return hasUpgrade('c', 72) },
             effect() {
                 let cups = player.c.points;
+                let baseEffect = new Decimal(1.25).pow(cups.add(1).pow(0.27));
 
-                return new Decimal(1.25).pow(cups.add(1).pow(0.27));
+                // heavy softcap, it grows really fast with Coffee Cups
+                return softcap(baseEffect, new Decimal("1e200"), new Decimal(0.05));
             },
-            effectDisplay() { return format(this.effect(), 2) + "x" },
+            effectDisplay() {
+                let currentEffect = this.effect();
+
+                if (currentEffect.gte("1e200")) {
+                    return "<span style='color: #cd0b0b; font-weight: bold;'>" + format(currentEffect) + "x (softcapped)</span>";
+                }
+                return format(currentEffect, 2) + "x";
+            },
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         74: {
             title: "Lab Infusion",
-            description: "Improve upgrade 25.",
-            cost: new Decimal("1e579"), 
+            description: "Improve The Grand Macchiato.",
+            cost: new Decimal("1e623"), 
             currencyDisplayName: "Milk",
             currencyInternalName: "milk",
             currencyLayer: "c",
@@ -656,11 +689,12 @@ addLayer("c", {
                 return new Decimal(1.05).pow(milk.add(1).log10().div(1.5));
             },
             effectDisplay() { return format(this.effect(), 2) + "x" },
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         75: {
             title: "ULTIMATE DIVIDER",
             description: "Divide Lab Upgrade costs again...",
-            cost: new Decimal("1e800"),
+            cost: new Decimal("1e725"),
             currencyDisplayName: "Milk",
             currencyInternalName: "milk",
             currencyLayer: "c",
@@ -669,9 +703,10 @@ addLayer("c", {
                 let milk = player.c.milk;
                 let milkLog10 = milk.add(1).log10().log10();
 
-                return new Decimal(10).pow(milkLog10);
+                return new Decimal(10.3).pow(milkLog10);
             },
             effectDisplay() { return "/" + format(this.effect(), 2) },
+            style() { return getUpgradeStyle(this, 'milk') }
         },
         
         

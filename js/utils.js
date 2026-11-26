@@ -305,6 +305,10 @@ function addTime(diff, layer) {
 shiftDown = false
 ctrlDown = false
 
+// Each hotkey can only fire once every 0.1s, so holding a key doesn't reset too often
+const HOTKEY_COOLDOWN = 100 // ms
+let lastHotkeyPress = {}
+
 document.onkeydown = function (e) {
 	if (player === undefined) return;
 	shiftDown = e.shiftKey
@@ -316,8 +320,12 @@ document.onkeydown = function (e) {
 	if (ctrlDown && hotkeys[key]) e.preventDefault()
 	if (hotkeys[key]) {
 		let k = hotkeys[key]
-		if (player[k.layer].unlocked && tmp[k.layer].hotkeys[k.id].unlocked)
+		let now = Date.now()
+		if (now - (lastHotkeyPress[key] || 0) < HOTKEY_COOLDOWN) return
+		if (player[k.layer].unlocked && tmp[k.layer].hotkeys[k.id].unlocked) {
+			lastHotkeyPress[key] = now
 			k.onPress()
+		}
 	}
 }
 

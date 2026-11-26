@@ -1,5 +1,5 @@
 // ************ Themes ************
-var themes = ["default", "aqua"]
+var themes = ["coffee", "default"]
 
 var colors = {
 	default: {
@@ -12,15 +12,15 @@ var colors = {
 		background: "#0f0f0f",
 		background_tooltip: "rgba(0, 0, 0, 0.75)",
 	},
-	aqua: {
-		1: "#bfdfff",
-		2: "#8fa7bf",
-		3: "#5f6f7f",
-		color: "#bfdfff",
-		points: "#dfefff",
-		locked: "#c4a7b3",
-		background: "#001f3f",
-		background_tooltip: "rgba(0, 15, 31, 0.75)",
+	coffee: {
+		1: "#dcac84",
+		2: "#ba8463",
+		3: "#705b4f",
+		color: "#f5b187",
+		points: "#ebdacf",
+		locked: "#ac9d89",
+		background: "#1c140f",
+		background_tooltip: "rgba(121, 103, 86, 0.85)",
 	},
 }
 function changeTheme() {

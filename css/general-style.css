@@ -35,6 +35,13 @@ h1, h2, h3, b, input {
 	cursor: default;
 }
 
+.upg.can{
+    background-color: #77bf5f !important; 
+    color: #000000 !important;
+    box-shadow: 0 0 15px #a6f18d, inset 0 0 10px rgba(246, 255, 246, 0.61) !important; 
+    cursor: pointer !important;
+}
+
 #points {
 	color: var(--points);
 	text-shadow: 0 0 10px var(--points);

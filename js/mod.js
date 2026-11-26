@@ -2,7 +2,7 @@ let modInfo = {
 	name: "Coffee Shop",
 	author: "Moosiqe",
 	pointsName: "Beans",
-	modFiles: ["cups.js", "tree.js", "popularity.js", "barista.js", "stars.js", "lab.js", "warehouse.js"],
+	modFiles: ["cups.js", "tree.js", "popularity.js", "barista.js", "stars.js", "lab.js", "warehouse.js", "headquarters.js", "achievements.js", "development.js"],
 
 	discordName: "",
 	discordLink: "",
@@ -14,8 +14,8 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.11",
-	name: "Release",
+	num: "0.2",
+	name: "Headquarters",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
@@ -23,9 +23,23 @@ let changelog = `<h1>Changelog:</h1><br>
 		- 3 Layers.<br>
 		- A lot of BEANS <br><br>
 	<h3>v0.11 | Mandatory bug fixes + QoL Update </h3><br>
-		- corrected lab ratios; multiple combinations are possible now <br>
+		- corrected lab ratios<br>
 		- added presets once the recipe is found <br>
-		- and other smaller changes`
+		- and other smaller changes<br><br>
+	<h3>v0.2 | Headquarters Update</h3><br>
+		- 2 new layers<br>
+		- More Stars to collect <br>
+		- New row of Warehouse upgrades <br>
+		- Achievements! 30 of them <br><br>
+		<b>Balance</b><br>
+		- Rebalanced the whole game<br><br>
+		<b>Fixes & QoL</b><br>
+		- Star requirements now show the exact amount you need <br>
+		- Customer, VIP and Milk per second displays now match the real gain <br>
+		- Mixture Presets stay unlocked from the right milestone <br>
+		- Obtained milestones are colored in their layer's color <br>
+		- Lab auto-extract pays the right price for every level <br>
+		- and other smaller fixes`
 
 let winText = `Congratulations! You have reached the end and beaten this game, but for now...`
 
@@ -42,13 +56,23 @@ function canGenPoints(){
 	return true
 }
 
-function getGameSpeedMod() {
-    let speed = 1;
-    if (hasUpgrade('c', 35)) {
-        let bonus = player.l.researchPoints.div(10).times(0.02);
-        speed += bonus.toNumber();
-    }
-    return speed;
+// Colors an obtained milestone in its layer's color (like the bought upgrades)
+function getMilestoneStyle(milestone) {
+	if (!hasMilestone(milestone.layer, milestone.id)) return {}
+	let color = tmp[milestone.layer].color
+	return {
+		"background-color": color,
+		"color": "#000000",
+		"box-shadow": "0 0 15px " + color + ", inset 0 0 10px rgba(255, 255, 255, 0.61)"
+	}
+}
+
+// Buys every affordable upgrade in one row of a layer (row 3 = upgrades 31-35)
+function autoBuyUpgradeRow(layer, row) {
+	for (let col = 1; col <= 5; col++) {
+		let id = row * 10 + col
+		if (!hasUpgrade(layer, id) && canAffordUpgrade(layer, id)) buyUpgrade(layer, id)
+	}
 }
 
 // Calculate points/sec!
@@ -89,18 +113,27 @@ function getPointGen() {
 	if (hasUpgrade('c', 54)) {gain = gain.times(upgradeEffect('c', 54))}
 
 	// --- Lab Upgrades ---
-	if (buyableEffect('l', 51)) {gain = gain.times(buyableEffect('l', 51))}
+	gain = gain.times(buyableEffect('l', 51))
 
 	// --- Star Upgrades ---
 	if (player.s.points.gt(0)) {
-		let starExponent = player.s.points.times(0.03).add(1);
+		let starExponent = player.s.points.times(0.05).add(1);
 		gain = gain.pow(starExponent);
 	}
 	// --- Warehouse Upgrades ---
 	if (hasUpgrade('w', 11)) {gain = gain.times(upgradeEffect('w', 11))}
     
-	// --- Softcap 1 ---
-	gain = softcap(gain, new Decimal("1e2500"), new Decimal(0.05));
+	// --- HQ Upgrades ---
+	if (hasMilestone('hq', 0)) {gain = gain.pow(1.2)}
+	if (hasUpgrade('hq', 13)) {gain = gain.times(upgradeEffect('hq', 13))}
+	gain = gain.pow(buyableEffect('hq', 11))
+
+	// --- Development Upgrades ---
+	if (hasUpgrade('dev', 15)) {gain = gain.times(upgradeEffect('dev', 15))}
+	if (hasUpgrade('dev', 22)) {gain = gain.times(upgradeEffect('dev', 22))}
+
+	// --- Softcap ---
+	gain = softcap(gain, new Decimal("1e5000"), new Decimal(0.1))
 	return gain
 }
 

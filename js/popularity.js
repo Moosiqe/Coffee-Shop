@@ -1,7 +1,47 @@
+const BoughtStyleCustomers = { 
+    "background-color": "#3498DB", 
+    "color": "#000000",
+    "box-shadow": "0 0 15px #3498DB, inset 0 0 10px rgba(253, 254, 255, 0.61)"
+};
+function getUpgradeStyleCustomers(upgrade) {
+    return hasUpgrade(upgrade.layer, upgrade.id) ? BoughtStyleCustomers : {};
+}
+
+// Customers per second, used by both update() and the tab display
+function getCustomerGain() {
+    let customerGain = player.p.points.pow(1.38)
+
+    if (hasUpgrade('p', 13)) customerGain = customerGain.times(upgradeEffect('p', 13))
+    if (hasUpgrade('c', 22)) customerGain = customerGain.times(upgradeEffect('c', 22))
+    if (hasUpgrade('c', 23)) customerGain = customerGain.times(upgradeEffect('c', 23))
+    if (hasUpgrade('c', 42)) customerGain = customerGain.times(upgradeEffect('c', 42))
+    if (hasUpgrade('c', 45)) customerGain = customerGain.times(upgradeEffect('c', 45))
+    customerGain = customerGain.times(buyableEffect('l', 52))
+    if (hasUpgrade('c', 34)) customerGain = customerGain.times(upgradeEffect('c', 34))
+    if (hasUpgrade('p', 21)) customerGain = customerGain.times(upgradeEffect('p', 21))
+    if (hasUpgrade('p', 32)) customerGain = customerGain.times(upgradeEffect('p', 32))
+    if (hasUpgrade('w', 24)) customerGain = customerGain.times(upgradeEffect('w', 24))
+
+    return customerGain
+}
+
+// VIP Customers per second (needs Popularity milestone 1)
+function getVipGain() {
+    if (!hasMilestone('p', 1)) return new Decimal(0)
+
+    let vipGain = player.p.customers.add(1).pow(0.09).div(1e6)
+
+    if (hasUpgrade('c', 52)) vipGain = vipGain.times(upgradeEffect('c', 52))
+    if (hasUpgrade('c', 53)) vipGain = vipGain.times(upgradeEffect('c', 53))
+    vipGain = vipGain.times(buyableEffect('b', 13))
+    if (hasUpgrade('w', 21)) vipGain = vipGain.times(upgradeEffect('w', 21))
+    if (hasUpgrade('c', 71)) vipGain = vipGain.times(upgradeEffect('c', 71))
+
+    return vipGain
+}
 addLayer("p", {
     name: "Popularity", // This is optional, only used in a few places, If absent it just uses the layer id.
     symbol: "P", // This appears on the layer's node. Default is the id with the first letter capitalized
-    row: 3,
     position: 0, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
     startData() { return {
         visible: true,
@@ -36,48 +76,10 @@ addLayer("p", {
     },
 
     update(diff) {
-        if (player.p.unlocked) { 
-            // 1. Calculate your base customer generation
-            let customerGain = player.p.points.pow(new Decimal(1.38)); 
-            
-            // 2. ONLY apply the upgrades meant to boost Customers (13 and 22)
-            if (hasUpgrade('p', 13)) customerGain = customerGain.times(upgradeEffect('p', 13))
-            if (hasUpgrade('c', 22)) customerGain = customerGain.times(upgradeEffect('c', 22))
-            if (hasUpgrade('c', 23)) {customerGain = customerGain.times(upgradeEffect('c', 23))}
-            if (hasUpgrade('c', 42)) {customerGain = customerGain.times(upgradeEffect('c', 42))}
-            if (hasUpgrade('c', 45)) {customerGain = customerGain.times(upgradeEffect('c', 45))}
-            if (buyableEffect('l', 52)) customerGain = customerGain.times(buyableEffect('l', 52))
-            if (hasUpgrade('c', 34)) {customerGain = customerGain.times(upgradeEffect('c', 34))}
-            if (hasUpgrade('p', 21)) {customerGain = customerGain.times(upgradeEffect('p', 21));}
-            if (hasUpgrade('p', 32)) {customerGain = customerGain.times(upgradeEffect('p', 32));}
-            if (hasUpgrade('w', 24)) {customerGain = customerGain.times(upgradeEffect('w', 24));}
-
-
-            // --- THE VIP CONVERSION LOOP ---
-            if (hasMilestone('p', 1)) {
-                let vipGain = player.p.customers.add(1).pow(0.09).div(5e7);
-                
-                // 🌟 FIXED: Multiplies the active vipGain variable BEFORE adding it to your wallet!
-                if (hasUpgrade('c', 52)) {
-                    vipGain = vipGain.times(upgradeEffect('c', 52));
-                }
-                if (hasUpgrade('c', 53)) {
-                    vipGain = vipGain.times(upgradeEffect('c', 53));
-                }
-                if (buyableEffect('b', 13)) {
-                    vipGain = vipGain.times(buyableEffect('b', 13));
-                }
-                if (hasUpgrade('w', 21)) {
-                    vipGain = vipGain.times(upgradeEffect('w', 21));
-                }
-                if (hasUpgrade('c', 71)) {
-                    vipGain = vipGain.times(upgradeEffect('c', 71));
-                }
-                player.p.vipCustomers = player.p.vipCustomers.add(vipGain.times(diff));
-            }
-
-            // 3. Add to total balance
-            player.p.customers = player.p.customers.add(customerGain.times(diff));
+        if (player.p.unlocked) {
+            // VIPs are based on the customers you had at the start of this tick
+            player.p.vipCustomers = player.p.vipCustomers.add(getVipGain().times(diff));
+            player.p.customers = player.p.customers.add(getCustomerGain().times(diff));
         }
     },
 
@@ -88,48 +90,13 @@ addLayer("p", {
         ["display-text", function() { 
             return "You have <h2 style='color: #3498DB'>" + format(player.p.customers) + "</h2> Customers." 
         }],
-        ["display-text", function() { 
-            let gainPerSecond = player.p.points.pow(new Decimal(1.38)); 
-            
-            // Match the math exactly by only checking 13 and 22 here as well
-            if (hasUpgrade('p', 13)) gainPerSecond = gainPerSecond.times(upgradeEffect('p', 13))
-            if (hasUpgrade('c', 22)) gainPerSecond = gainPerSecond.times(upgradeEffect('c', 22))
-            if (hasUpgrade('c', 23)) gainPerSecond = gainPerSecond.times(upgradeEffect('c', 23))
-
-            if (hasUpgrade('c', 42)) gainPerSecond = gainPerSecond.times(upgradeEffect('c', 42))
-            if (hasUpgrade('c', 45)) gainPerSecond = gainPerSecond.times(upgradeEffect('c', 45))
-            if (buyableEffect('l', 52)) {gainPerSecond = gainPerSecond.times(buyableEffect('l', 52))}
-            if (hasUpgrade('c', 34)) gainPerSecond = gainPerSecond.times(upgradeEffect('c', 34));
-            if (hasUpgrade('p', 21)) {gainPerSecond = gainPerSecond.times(upgradeEffect('p', 21));
-            if (hasUpgrade('p', 32)) {gainPerSecond = gainPerSecond.times(upgradeEffect('p', 32));}
-        }
-            return "(+" + format(gainPerSecond) + "/sec)"
+        ["display-text", function() {
+            return "(+" + format(getCustomerGain()) + "/s)"
         }],
          // --- VIP Customer Display Ticker ---
         ["display-text", function() {
-            // 🌟 FIXED: Gated by Star Milestone 1 (2 Stars) since the popularity milestone is deleted!
-            if (!hasMilestone('p', 1)) return ""; 
-            
-            let currentVipGain = player.p.customers.add(1).pow(0.09).div(5e7);
-            
-            // 🌟 FIXED: Multiplies the correct variable BEFORE hitting the return statement!
-            if (hasUpgrade('c', 52)) {
-                currentVipGain = currentVipGain.times(upgradeEffect('c', 52));
-            }
-            if (hasUpgrade('c', 53)) {
-                currentVipGain = currentVipGain.times(upgradeEffect('c', 53));
-            }
-             if (buyableEffect('b', 13)) {
-                currentVipGain = currentVipGain.times(buyableEffect('b', 13));
-            }
-            if (hasUpgrade('w', 21)) {
-                currentVipGain = currentVipGain.times(upgradeEffect('w', 21));
-            }
-            if (hasUpgrade('c', 71)) {
-                currentVipGain = currentVipGain.times(upgradeEffect('w', 21));
-            }
-            
-            return "You have <h3 style='color: #F39C12; display: inline;'>" + format(player.p.vipCustomers) + "</h3> VIP Customers (+" + format(currentVipGain) + "/sec)"
+            if (!hasMilestone('p', 1)) return "";
+            return "You have <h3 style='color: #F39C12; display: inline;'>" + format(player.p.vipCustomers) + "</h3> VIP Customers (+" + format(getVipGain()) + "/s)"
         }],
         "milestones",
         "hr",
@@ -146,22 +113,25 @@ addLayer("p", {
                 return player.p.customers.gte(1e3) 
             },
             effectDescription: "Unlock bulk-buying for Coffee Cups.",
+            style() { return getMilestoneStyle(this) },
         },
         1: {
-            requirementDescription: "1e50 Customers",
+            requirementDescription: "1e18 Customers",
             done() { 
-                return player.p.customers.gte(1e50) 
+                return player.p.customers.gte(1e18) 
             },
             effectDescription: "Unlock VIP Customers.",
             unlocked() {return hasMilestone('s', 1)},
+            style() { return getMilestoneStyle(this) },
         },
         2: {
-            requirementDescription: "1e583 Customers",
+            requirementDescription: "1e300 Customers",
             done() { 
-                return player.p.customers.gte("1e583") 
+                return player.p.customers.gte("1e300") 
             },
             effectDescription: "1e50x Beans.",
             unlocked() {return hasUpgrade('w', 24)},
+            style() { return getMilestoneStyle(this) },
         },
     },
 
@@ -183,14 +153,25 @@ addLayer("p", {
             description: "Customers multiply Beans.",
             cost: new Decimal(15),
             effect() {
-                return player[this.layer].customers.add(1).pow(0.3)
+                let baseEffect = player[this.layer].customers.add(1).pow(0.21);
+                // 5k Data milestone weakens the softcap
+                let power = hasMilestone('dev', 1) ? 0.45 : 0.05;
+                return softcap(baseEffect, new Decimal("1e50"), new Decimal(power));
             },
-            effectDisplay() { return format(upgradeEffect(this.layer, this.id))+"x" },
+            effectDisplay() {
+                let currentEffect = this.effect();
+
+                if (currentEffect.gte("1e50")) {
+                    return "<span style='color: #cd0b0b; font-weight: bold;'>" + format(currentEffect) + "x (softcapped)</span>";
+                }
+                return format(currentEffect) + "x"; 
+            },
             // --- ADD THESE 3 LINES TO CHANGE THE CURRENCY ---
             currencyDisplayName: "Customers",       // The name shown when you hover over the cost
             currencyInternalName: "customers",      // The exact variable name inside startData()
             currencyLayer: "p",                     // The layer ID where this variable lives ("p")
             currencyLocation() { return player.p },
+            style() { return getUpgradeStyleCustomers(this) }
         },
         12: {
             title: "Beans for Days",
@@ -203,6 +184,7 @@ addLayer("p", {
             unlocked() {
                 return hasUpgrade('p', 11)
             },
+            style() { return getUpgradeStyleCustomers(this) }
         },
         13: {
             title: "Popularity Boost",
@@ -222,13 +204,14 @@ addLayer("p", {
             unlocked() {
                 return hasUpgrade('p', 12)
             },
+            style() { return getUpgradeStyleCustomers(this) }
         },
         14: {
             title: "We gone viral",
-            description: "THEY NEED SOME MILK!!!",
+            description: "Customers boost Milk",
             cost: new Decimal(1.5e5),
             effect() {
-                return player[this.layer].customers.add(1).pow(0.21);
+                return player[this.layer].customers.add(1).pow(0.13);
             },
             effectDisplay() { 
                 return format(upgradeEffect(this.layer, this.id)) + "x" 
@@ -237,28 +220,38 @@ addLayer("p", {
             currencyInternalName: "customers",      
             currencyLayer: "p",                     
             currencyLocation() { return player.p }, 
-            unlocked() { return hasUpgrade('c', 41) }, 
+            unlocked() { return hasUpgrade('c', 41) },
+            style() { return getUpgradeStyleCustomers(this) } 
         },
         15: {
             title: "Franchise Phenomenon",
             description: "Customers like BEANSS so much now, they boost beans.",
-            cost: new Decimal(5e11),
+            cost: new Decimal(1e10),
             effect() {
-                return player[this.layer].customers.add(1).pow(0.44);
+                let baseEffect = player[this.layer].customers.add(1).pow(0.32);
+                // 5k Data milestone weakens the softcap
+                let power = hasMilestone('dev', 1) ? 0.40 : 0.05;
+                return softcap(baseEffect, new Decimal("1e100"), new Decimal(power));
             },
-            effectDisplay() { 
-                return format(upgradeEffect(this.layer, this.id)) + "x" 
+            effectDisplay() {
+                let currentEffect = this.effect();
+
+                if (currentEffect.gte("1e100")) {
+                    return "<span style='color: #cd0b0b; font-weight: bold;'>" + format(currentEffect) + "x (softcapped)</span>";
+                }
+                return format(currentEffect) + "x"; 
             },
             currencyDisplayName: "Customers",       
             currencyInternalName: "customers",      
             currencyLayer: "p",                     
             currencyLocation() { return player.p }, 
             unlocked() { return hasUpgrade('p', 14) },
+            style() { return getUpgradeStyleCustomers(this) }
         },
         21: {
             title: "Elite Word-of-Mouth",
             description: "VIP's multiply Customers",
-            cost: new Decimal(1e60),
+            cost: new Decimal(1e20),
             effect() {
                 return player.p.vipCustomers.add(1).log10().times(2).add(1);
             },
@@ -270,11 +263,12 @@ addLayer("p", {
             currencyLayer: "p",                     
             currencyLocation() { return player.p }, 
             unlocked() { return hasMilestone('p', 1) },
+            style() { return getUpgradeStyleCustomers(this) }
         },
         22: {
             title: "VIP Endorsement",
-            description: "VIP's have discovered BEANZ.",
-            cost: new Decimal("1e65"),
+            description: "VIP's have discovered BEANZ and boosts it.",
+            cost: new Decimal("1e25"),
             currencyDisplayName: "Customers",       
             currencyInternalName: "customers",      
             currencyLayer: "p",                     
@@ -284,14 +278,15 @@ addLayer("p", {
                 return hasUpgrade('p', 21)
             },
             effect() {
-                return player.p.vipCustomers.add(1).pow(0.7);
+                return player.p.vipCustomers.add(1).pow(0.45);
             },
-            effectDisplay() { return format(this.effect()) + "x" }
+            effectDisplay() { return format(this.effect()) + "x" },
+            style() { return getUpgradeStyleCustomers(this) }
         },
         23: {
             title: "VIP Supply Logistics",
             description: "VIP's are doing the work for Milk.",
-            cost: new Decimal("1e75"), 
+            cost: new Decimal("3e25"), 
             currencyDisplayName: "Customers",       
             currencyInternalName: "customers",      
             currencyLayer: "p",                     
@@ -301,14 +296,15 @@ addLayer("p", {
                 return hasUpgrade('p', 22)
             },
             effect() {
-                return player.p.vipCustomers.add(1.22).pow(0.75);
+                return player.p.vipCustomers.add(1.22).pow(0.5);
             },
-            effectDisplay() { return format(this.effect()) + "x" }
+            effectDisplay() { return format(this.effect()) + "x" },
+            style() { return getUpgradeStyleCustomers(this) }
         },
         24: {
             title: "Franchise Royalty",
             description: "Multiply Beans based on first two Barista buyables.",
-            cost: new Decimal("1e83"), 
+            cost: new Decimal("2e26"), 
             currencyDisplayName: "Customers",       
             currencyInternalName: "customers",      
             currencyLayer: "p",                     
@@ -322,14 +318,15 @@ addLayer("p", {
                 let level12 = getBuyableAmount('b', 12);
                 let combinedStaffLevels = level11.add(level12);
                 
-                return new Decimal(1.01).pow(combinedStaffLevels);
+                return new Decimal(1.02).pow(combinedStaffLevels);
             },
-            effectDisplay() { return format(this.effect()) + "x" }
+            effectDisplay() { return format(this.effect()) + "x" },
+            style() { return getUpgradeStyleCustomers(this) }
         },
         25: {
             title: "The Grand Franchise",
             description: "A VIP Customer bought the Espresso Lab Recipes.",
-            cost: new Decimal("1.6e153"), 
+            cost: new Decimal("1e43"), 
             currencyDisplayName: "Customers",       
             currencyInternalName: "customers",      
             currencyLayer: "p",                     
@@ -349,12 +346,13 @@ addLayer("p", {
             },
             effectDisplay() { 
                 return format(this.effect()) + "x" 
-            }
+            },
+            style() { return getUpgradeStyleCustomers(this) }
         },
         31: {
             title: "Logistical Infusion",
             description: "Milk gets boosted by Permits.",
-            cost: new Decimal("1e255"),
+            cost: new Decimal("1e179"),
             currencyDisplayName: "Customers",       
             currencyInternalName: "customers",      
             currencyLayer: "p", 
@@ -364,27 +362,28 @@ addLayer("p", {
                 return new Decimal(2.50).pow(permits);
             },
             effectDisplay() { return format(this.effect(), 2) + "x" },
+            style() { return getUpgradeStyleCustomers(this) }
         },
         32: {
             title: "Mass Market",
             description: "Beans Multiply Customers, crazy right?",
-            cost: new Decimal("5e267"), 
+            cost: new Decimal("1e196"), 
             currencyDisplayName: "Customers",       
             currencyInternalName: "customers",      
             currencyLayer: "p", 
             unlocked() { return hasUpgrade('p', 31) }, 
             effect() {
                 let beans = player.points || new Decimal(0);
-                let rawLog = beans.add(1).log10();
                 
-                return new Decimal(1).add(rawLog.times(0.75));
+                return new Decimal(1).add(beans.pow(0.01));
             },
             effectDisplay() { return format(this.effect()) + "x" },
+            style() { return getUpgradeStyleCustomers(this) }
         },
         33: {
             title: "Traffic Flow",
-            description: "Very basic stuff, Customer x Milk.",
-            cost: new Decimal("2.89e289"),
+            description: "Very basic stuff, Customer boosts Milk.",
+            cost: new Decimal("1e267"),
             currencyDisplayName: "Customers",       
             currencyInternalName: "customers",      
             currencyLayer: "p", 
@@ -395,11 +394,12 @@ addLayer("p", {
                 return new Decimal(1.15).pow(customerLog);
             },
             effectDisplay() { return format(this.effect(), 2) + "x" },
+            style() { return getUpgradeStyleCustomers(this) }
         },
         34: {
             title: "Lab Marketing",
-            description: "Improve upgrade 25.",
-            cost: new Decimal("1e375"),
+            description: "Improve The Grand Franchise.",
+            cost: new Decimal("1e315"),
             currencyDisplayName: "Customers",       
             currencyInternalName: "customers",      
             currencyLayer: "p",
@@ -411,11 +411,12 @@ addLayer("p", {
                 return new Decimal(1.09).pow(customerLog.div(1.5));
             },
             effectDisplay() { return format(this.effect(), 2) + "x" },
+            style() { return getUpgradeStyleCustomers(this) }
         },
         35: {
             title: "ULTRA DIVIDER",
             description: "Divide Lab Upgrade costs once again...",
-            cost: new Decimal("1e463"), 
+            cost: new Decimal("1e382"), 
             currencyDisplayName: "Customers",       
             currencyInternalName: "customers",      
             currencyLayer: "p",
@@ -424,9 +425,10 @@ addLayer("p", {
                 let customers = player.p.customers;
                 let customerLog10 = customers.add(1).log10().log10();
 
-                return new Decimal(10).pow(customerLog10);
+                return new Decimal(11).pow(customerLog10);
             },
             effectDisplay() { return "/" + format(this.effect(), 2) },
+            style() { return getUpgradeStyleCustomers(this) }
         },
     }
     
