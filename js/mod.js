@@ -28,16 +28,14 @@ let changelog = `<h1>Changelog:</h1><br>
 		- and other smaller changes<br><br>
 	<h3>v0.2 | Headquarters Update</h3><br>
 		- 2 new layers<br>
-		- More Stars to collect <br>
-		- New row of Warehouse upgrades <br>
-		- Achievements! 30 of them <br><br>
+		- Achievements! 30 of them <br>
+		- A Huge revamp <br><br>
 		<b>Balance</b><br>
 		- Rebalanced the whole game<br><br>
 		<b>Fixes & QoL</b><br>
 		- Star requirements now show the exact amount you need <br>
 		- Customer, VIP and Milk per second displays now match the real gain <br>
 		- Mixture Presets stay unlocked from the right milestone <br>
-		- Obtained milestones are colored in their layer's color <br>
 		- Lab auto-extract pays the right price for every level <br>
 		- and other smaller fixes`
 
