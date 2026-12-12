@@ -1,0 +1,16 @@
+<svg opacity="0.35" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <mask id="lines" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+  <g transform="translate(50 50) scale(0.85) translate(-50 -50)">
+  <g stroke="#fff" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M40 16 Q35 22 40 28 Q45 34 40 40" fill="none" stroke="#fff"/>
+    <path d="M54 14 Q49 20 54 26 Q59 32 54 38" fill="none" stroke="#fff"/>
+    <path d="M70 52 Q84 50 83 62 Q82 74 68 72" fill="none" stroke-width="8.4"/>
+    <path d="M70 52 Q84 50 83 62 Q82 74 68 72" fill="none" stroke="#000" stroke-width="2"/>
+    <path d="M24 44 L74 44 Q74 76 66 82 Q49 89 32 82 Q24 76 24 44 Z" fill="#000"/>
+    <path d="M24 44 Q49 52 74 44 Q49 38 24 44 Z" fill="#000"/>
+    <path d="M45 64 Q45 59 49 61 Q53 59 53 64 Q51 68 49 70 Q47 68 45 64 Z" fill="#000" stroke-width="2.5"/>
+  </g>
+  </g>
+  </mask>
+  <rect width="100" height="100" fill="#000" mask="url(#lines)"/>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g transform="translate(50 50) scale(0.8) translate(-50 -50)">
+  <g stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- handles -->
+    <path d="M30 28 Q14 28 16 42 Q18 52 32 54" fill="none"/>
+    <path d="M70 28 Q86 28 84 42 Q82 52 68 54" fill="none"/>
+    <!-- cup -->
+    <path d="M28 20 L72 20 L70 46 Q66 62 50 62 Q34 62 30 46 Z" fill="#f5c932"/>
+    <!-- stem and base -->
+    <path d="M45 62 L55 62 L56 74 L44 74 Z" fill="#e0a92a"/>
+    <path d="M32 74 L68 74 L70 86 L30 86 Z" fill="#8b5a3c"/>
+  </g>
+  <!-- shine -->
+  <path d="M38 28 Q37 38 40 46" stroke="#fff6c8" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

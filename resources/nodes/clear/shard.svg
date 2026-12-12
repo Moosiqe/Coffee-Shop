@@ -1,0 +1,21 @@
+<svg opacity="0.35" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <g id="shard">
+      <path d="M50 37 L38 21 L50 2 L62 21 Z" fill="#000"/>
+      <path d="M50 37 L50 21" fill="none" stroke-width="2"/>
+    </g>
+  </defs>
+  <mask id="lines" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+  <g transform="translate(50 50) scale(0.8) translate(-50 -50)">
+  <g stroke="#fff" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="50" cy="50" r="10" fill="#000"/>
+    <use href="#shard"/>
+    <use href="#shard" transform="rotate(72 50 50)"/>
+    <use href="#shard" transform="rotate(144 50 50)"/>
+    <use href="#shard" transform="rotate(216 50 50)"/>
+    <use href="#shard" transform="rotate(288 50 50)"/>
+  </g>
+  </g>
+  </mask>
+  <rect width="100" height="100" fill="#000" mask="url(#lines)"/>
+</svg>

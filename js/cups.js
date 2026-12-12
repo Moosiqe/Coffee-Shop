@@ -17,7 +17,10 @@ function getUpgradeStyle(upgrade, themeType) {
     return {};
 }
 
-// Milk per second, used by both update() and the Milk Station display
+function showBrewingTab() {
+    if (player.subtabs && player.subtabs.c) player.subtabs.c.mainTabs = "Brewing";
+}
+
 function getMilkGain() {
     let milkGain = player.points.add(1).pow(0.125)
 
@@ -33,15 +36,22 @@ function getMilkGain() {
     if (hasUpgrade('p', 33)) milkGain = milkGain.times(upgradeEffect('p', 33))
     if (hasUpgrade('c', 73)) milkGain = milkGain.times(upgradeEffect('c', 73))
     if (hasUpgrade('w', 24)) milkGain = milkGain.times(upgradeEffect('w', 24))
+    milkGain = milkGain.times(trialFlavorEffect("vanilla"))
+    milkGain = milkGain.times(perkEffect("freshMilk"))
 
-    if (hasMilestone('hq', 0)) milkGain = milkGain.pow(1.1)
+    if (hasMilestone('hq', 0) && !inTrial()) milkGain = milkGain.pow(1.1)
     milkGain = milkGain.pow(buyableEffect('hq', 12))
 
     return milkGain
 }
+function heatBarText() {
+    return "Heat: " + formatWhole(player.jb.heat) + " / " + formatWhole(getMaxHeat()) + " (" + format(getHeatMult(), 2) + (heatBoostsCups() ? "x Coffee Cups)" : "x Beans)");
+}
+
 addLayer("c", {
     name: "Coffee Cups", 
     symbol: "C", 
+    image() { return nodeImage("c") },
     position: 0,
     startData() { return {
         unlocked: true,
@@ -55,7 +65,10 @@ addLayer("c", {
     baseResource: "Beans", 
     baseAmount() {return player.points}, 
     type: "static",
-    exponent: 1.375, 
+    exponent: 1.375,
+    gainMult() {
+        return new Decimal(1).div(trialFlavorEffect("mocha"));
+    },
     
     canBuyMax() { 
         let hasUnlockMilestone = hasMilestone('s', 0) || hasMilestone('p', 0);
@@ -88,8 +101,9 @@ addLayer("c", {
                 basePassive = basePassive.times(5);
             }
             if (hasUpgrade('hq', 36)) {
-                basePassive = basePassive.times(1e3); // Coffee Conglomerate
+                basePassive = basePassive.times(1e3);
             }
+            if (heatBoostsCups()) basePassive = basePassive.times(getHeatMult());
             return basePassive;
         }
         
@@ -105,31 +119,66 @@ addLayer("c", {
     },
     
     update(diff) {
+        // Milk Steamers can be given without being bought (kept upgrades in trials), which skips onPurchase
+        if (hasUpgrade('c', 24)) player.c.milkTabUnlocked = true;
         if (player.c.milkTabUnlocked) {
             player.c.milk = player.c.milk.add(getMilkGain().times(diff));
         }
-        
+
+        // Hot Coffee: once Cups are passive there are no resets, so heat comes every 2 seconds instead
+        if (hasHotCoffee() && hasMilestone('s', 2)) {
+            passiveHeatTimer += diff;
+            if (passiveHeatTimer >= PASSIVE_HEAT_TIME) {
+                passiveHeatTimer = 0;
+                addPassiveHeat();
+            }
+        } else passiveHeatTimer = 0;
+
+    },
+
+    onPrestige(gain) {
+        addCoffeeHeat();
+    },
+
+    bars: {
+        heat: {
+            direction: RIGHT,
+            width: 300,
+            height: 25,
+            progress() { return player.jb.heat / getMaxHeat() },
+            display() { return heatBarText() },
+            fillStyle: { "background-color": "#e67e22" },
+            // long numbers shrink the text so it stays on one line
+            textStyle() { return { "color": "#FFFFFF", "white-space": "nowrap", "font-size": Math.min(16, 290 / (0.55 * heatBarText().length)) + "px" } },
+        },
     },
 
     tabFormat: {
-        // Tab 1
         "Brewing": {
             buttonStyle: { "border-radius": "12px", "padding": "5px 15px" },
             content: [
                 "main-display",
                 function() {
-                    if (hasMilestone('s', 2)) return ""; 
+                    if (hasMilestone('s', 2)) return "";
                     return "prestige-button";
                 },
+                ["display-text", function() {
+                    if (!hasMilestone('s', 2)) return "";
+                    let cupGain = tmp.c.resetGain.times(tmp.c.passiveGeneration);
+                    return "(+" + format(perSecond(cupGain)) + " Coffee Cups/s)";
+                }],
                 "blank",
+                function() {
+                    if (!hasHotCoffee()) return "";
+                    return ["bar", "heat"];
+                },
                 "hr",
                 "blank",
                 ["display-text", "<h3>Coffee Cups Upgrades</h3>"],
                 "blank",
-                ["upgrades", [1, 2, 3, 6]]  // Upgrades that will show
+                ["upgrades", [1, 2, 3, 6]]
             ]
         },
-        // Tab 2
         "Milk Station": {
             buttonStyle: { "border-radius": "12px", "padding": "5px 15px" },
             unlocked() { return player.c.milkTabUnlocked }, 
@@ -141,14 +190,24 @@ addLayer("c", {
                 }],
                 
                 ["display-text", function() {
-                    return "(+" + format(getMilkGain()) + "/sec)"
+                    return "(+" + format(perSecond(getMilkGain())) + "/sec)"
                 }],
                 "blank",
                 "hr",
                 "blank",
                 ["display-text", "<h3>Milk Upgrades</h3>"],
                 "blank",
-                ["upgrades", [4, 5, 7]]
+                // after a Popularity or Barista reset, only the owned ones show until Milk Steamers is bought again
+                function() {
+                    if (hasUpgrade('c', 24)) return ["upgrades", [4, 5, 7]];
+                    let rows = [];
+                    for (let r of [4, 5, 7]) {
+                        let owned = player.c.upgrades.filter(id => Math.floor(id / 10) == r).sort((a, b) => a - b);
+                        if (owned.length) rows.push(["row", owned.map(id => ["upgrade", id])]);
+                    }
+                    if (rows.length == 0) return ["display-text", "<span class='info-text'>Buy Milk Steamers again to see the Milk upgrades.</span>"];
+                    return ["column", rows];
+                },
             ]
         }
     },
@@ -160,18 +219,20 @@ addLayer("c", {
     layerShown(){return true},
 
     doReset(resettingLayer) {
+        if (layers[resettingLayer].row > this.row) showBrewingTab();
+
         if (resettingLayer == "s" || resettingLayer == "w" || resettingLayer == "hq") {
-            layerDataReset(this.layer); 
+            layerDataReset(this.layer);
             return;
         }
-        
+
         // Milk upgrades (rows 4, 5 and 7) are kept, coffee upgrades are lost
         if (layers[resettingLayer].row > this.row) {
             player.c.points = new Decimal(0);
             player.c.upgrades = player.c.upgrades.filter(upg => ['4', '5', '7'].includes(String(upg)[0]));
         }
     },
-    
+
     upgrades: {
         rows: 7, 
         cols: 5, 
@@ -397,7 +458,8 @@ addLayer("c", {
                 let cups = player.c.points;
                 let cupsLog = cups.add(1).log10();
                 
-                return cupsLog.pow(1.12);
+                // at least x1: Employees can drink every Cup (Caffeine), and x0 would stop Cup gain for good
+            return cupsLog.pow(1.12).max(1);
             },
             effectDisplay() { return format(this.effect()) + "x" },
             style() { return getUpgradeStyle(this) }
@@ -711,7 +773,25 @@ addLayer("c", {
         
         
     },
-    
+
 })
+
+// Coffee Cups upgrades (paid in Cups, not Milk) cost nothing once Cups are passive (Star milestone 3)
+for (let id in layers.c.upgrades) {
+    let upg = layers.c.upgrades[id];
+    if (isNaN(id) || upg.currencyInternalName || upg.pay || upg.canAfford) continue;
+    upg.canAfford = function() { return player.c.points.gte(tmp.c.upgrades[id].cost) };
+    upg.pay = function() {
+        if (!hasMilestone('s', 2)) player.c.points = player.c.points.sub(tmp.c.upgrades[id].cost);
+    };
+}
+
+// Owned Milk upgrades (rows 4, 5, 7) always stay visible, even when the upgrade before them was reset
+for (let id in layers.c.upgrades) {
+    let upg = layers.c.upgrades[id];
+    if (isNaN(id) || ![4, 5, 7].includes(Math.floor(id / 10)) || typeof upg.unlocked !== "function") continue;
+    let oldUnlocked = upg.unlocked;
+    upg.unlocked = function() { return hasUpgrade('c', id) || oldUnlocked.call(this) };
+}
         
     

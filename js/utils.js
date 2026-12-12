@@ -1,9 +1,29 @@
 // ************ Big Feature related ************
 
+// Click-twice buttons instead of browser pop-ups: the first click turns the button into "Confirm" for a few seconds
+const confirmState = Vue.observable({ key: "" })
+let confirmTimer = null
+
+function askConfirm(key) {
+	if (confirmState.key == key) {
+		confirmState.key = ""
+		clearTimeout(confirmTimer)
+		return true
+	}
+	confirmState.key = key
+	clearTimeout(confirmTimer)
+	confirmTimer = setTimeout(() => { confirmState.key = "" }, 3000)
+	return false
+}
+
+function isConfirming(key) {
+	return confirmState.key == key
+}
+
 function respecBuyables(layer) {
 	if (!layers[layer].buyables) return
 	if (!layers[layer].buyables.respec) return
-	if (!player[layer].noRespecConfirm && !confirm(tmp[layer].buyables.respecMessage || "Are you sure you want to respec? This will force you to do a \"" + (tmp[layer].name ? tmp[layer].name : layer) + "\" reset as well!")) return
+	if (!player[layer].noRespecConfirm && !askConfirm("respec" + layer)) return
 	run(layers[layer].buyables.respec, layers[layer].buyables)
 	updateBuyableTemp(layer)
 	document.activeElement.blur()
@@ -257,12 +277,19 @@ function toNumber(x) {
 
 function updateMilestones(layer) {
 	if (tmp[layer].deactivated) return
+	if (!player.seenMilestones) player.seenMilestones = {}
+	let seen = player.seenMilestones
 	for (id in layers[layer].milestones) {
-		if (!(hasMilestone(layer, id)) && layers[layer].milestones[id].done()) {
+		if (tmp[layer].milestones[id] && tmp[layer].milestones[id].unlocked === false) continue
+		let key = layer + ":" + id
+		if (hasMilestone(layer, id)) seen[key] = true
+		else if (layers[layer].milestones[id].done()) {
 			player[layer].milestones.push(id)
 			if (layers[layer].milestones[id].onComplete) layers[layer].milestones[id].onComplete()
-			if ((tmp[layer].milestonePopups || tmp[layer].milestonePopups === undefined) && !options.hideMilestonePopups) doPopup("milestone", tmp[layer].milestones[id].requirementDescription, "Milestone Gotten!", 3, tmp[layer].color);
+			// re-earned milestones stay silent
+			if (!seen[key] && (tmp[layer].milestonePopups || tmp[layer].milestonePopups === undefined) && !options.hideMilestonePopups) doPopup("milestone", tmp[layer].milestones[id].requirementDescription, "Milestone Gotten!", 3, tmp[layer].color);
 			player[layer].lastMilestone = id
+			seen[key] = true
 		}
 	}
 }
@@ -270,6 +297,7 @@ function updateMilestones(layer) {
 function updateAchievements(layer) {
 	if (tmp[layer].deactivated) return
 	for (id in layers[layer].achievements) {
+		if (tmp[layer].achievements[id] && tmp[layer].achievements[id].unlocked === false) continue
 		if (isPlainObject(layers[layer].achievements[id]) && !(hasAchievement(layer, id)) && layers[layer].achievements[id].done()) {
 			player[layer].achievements.push(id)
 			if (layers[layer].achievements[id].onComplete) layers[layer].achievements[id].onComplete()
@@ -376,6 +404,10 @@ function doPopup(type = "none", text = "This is a test popup.", title = "", time
 		case "challenge":
 			popupTitle = "Challenge Complete";
 			popupType = "challenge-popup"
+			break;
+		case "perk":
+			popupTitle = "Star Perk";
+			popupType = "perk-popup"
 			break;
 		default:
 			popupTitle = "Something Happened?";

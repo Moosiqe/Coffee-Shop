@@ -10,16 +10,15 @@ function getUpgradeStyleDev(upgrade) {
 // It can be lower than getDrainRate() when you run out of DP.
 let devDrainPerSec = new Decimal(0);
 
-// How fast the active module drains Development Points
 function getDrainRate() {
     let drainRate = new Decimal(1);
 
-    if (hasUpgrade('hq', 21)) drainRate = drainRate.times(upgradeEffect('hq', 21));
+    if (hasUpgrade('hq', 21) && !inTrial()) drainRate = drainRate.times(upgradeEffect('hq', 21));
     if (hasUpgrade('hq', 24)) drainRate = drainRate.times(upgradeEffect('hq', 24));
     if (hasUpgrade('hq', 31)) drainRate = drainRate.times(3);
     if (hasUpgrade('hq', 34)) drainRate = drainRate.times(upgradeEffect('hq', 34));
-    if (hasMilestone('dev', 7)) drainRate = drainRate.times(1.35);
-    if (hasMilestone('dev', 8)) drainRate = drainRate.times(1.5);
+    if (hasMilestone('dev', 7)) drainRate = drainRate.times(1.4);
+    if (hasMilestone('dev', 8)) drainRate = drainRate.times(1.65);
     if (hasUpgrade('w', 31)) drainRate = drainRate.times(upgradeEffect('w', 31));
     if (hasUpgrade('w', 34)) drainRate = drainRate.times(upgradeEffect('w', 34));
     if (hasUpgrade('dev', 23)) drainRate = drainRate.times(upgradeEffect('dev', 23));
@@ -32,7 +31,6 @@ function getEmployeeExponentDivisor() {
     return new Decimal(1).add(player.dev.data.add(1).log10().div(100));
 }
 
-// The Data boost to DP from Data milestone 5
 function getDataDPBoost() {
     let barista = Decimal.max(1, player.b.points);
     let popularity = Decimal.max(1, player.p.points);
@@ -71,13 +69,14 @@ function createResearchClickable(manualCost, reqUpgrade = null) {
             }
             return true;
         },
-        style: { "background-color": "#3498DB", "min-height": "100px", "width": "160px" }
+        style: { "--button-color": "#3498DB", "min-height": "100px", "width": "160px" }
     };
 }
 
 addLayer("dev", {
     name: "Development",
     symbol: "D",
+    image() { return nodeImage("dev") },
     row: 3,
     position: 1,     
     color: "#3498DB", 
@@ -89,7 +88,7 @@ addLayer("dev", {
         activeProject: null,         
         researchProgress: {},
         data: new Decimal(0),
-        sixthStar: false, // set once the 6th Star has been bought, so HQ resets can keep it
+        sixthStar: false, 
     }},
 
     resource: "Development Points",
@@ -101,13 +100,16 @@ addLayer("dev", {
         if (player.hq && player.hq.bestProjects && player.hq.bestProjects.gt(0)) {
             gain = gain.times(Decimal.pow(1.01, player.hq.bestProjects));
         }
-        if (hasUpgrade('dev', 11)) gain = gain.times(1.5);
+        if (hasUpgrade('dev', 11)) gain = gain.times(2);
         if (hasUpgrade('hq', 25)) gain = gain.times(3);
         if (hasUpgrade('w', 32)) { gain = gain.times(upgradeEffect('w', 32)); }
         if (hasUpgrade('w', 33)) { gain = gain.times(upgradeEffect('w', 33)); }
         if (hasUpgrade('w', 35)) { gain = gain.times(upgradeEffect('w', 35)); }
         if (hasMilestone('dev', 5)) gain = gain.times(getDataDPBoost());
         if (hasMilestone('hq', 9)) gain = gain.times(5); // 32 Projects milestone
+        if (inTrial() && researchDone("devKickstart")) gain = gain.times(3);
+        gain = gain.times(getGearDevMult());
+        if (inTrial() && hasUpgrade('hq', 21)) gain = gain.times(2);
         return gain;
     },
 
@@ -120,6 +122,7 @@ addLayer("dev", {
         if (hasUpgrade('dev', 26)) gain = gain.times(upgradeEffect('dev', 26));
         if (hasUpgrade('hq', 32)) gain = gain.times(upgradeEffect('hq', 32));
         if (hasMilestone('hq', 8)) gain = gain.times(getEmployeeDataBoost());
+        gain = gain.times(getGearDevMult());
 
         return gain;
     },
@@ -128,9 +131,30 @@ addLayer("dev", {
         // Nothing happens here until Developments are unlocked (HQ milestone 5)
         if (!hasMilestone('hq', 5)) return;
 
-        let passiveGain = this.getDPGen().times(diff);
-        player.dev.data = player.dev.data.add(this.getDataGen().times(diff));
+        // 25 Gearshifts: auto-buy the Data buyables, without spending DP
+        if (hasMilestone('g', 16)) {
+            for (let id of [11, 12, 13]) {
+                let b = layers.dev.buyables[id];
+                if (!b || (b.unlocked && !b.unlocked())) continue;
+                for (let i = 0; i < 100 && b.canAfford(); i++) addBuyables('dev', id, 1);
+            }
+        }
 
+        // Development Points and Data run on real time in trials, only the drain uses trial speed
+        let realDiff = inTrial() ? diff / getTrialSpeed() : diff;
+        let passiveGain = this.getDPGen().times(realDiff);
+        player.dev.data = player.dev.data.add(this.getDataGen().times(realDiff));
+
+
+        if (inTrial() && !player.dev.activeProject && bulkToggleOn("autoModules")) {
+            // the cheapest open Module first
+            let best = null;
+            for (let id in layers.dev.modules) {
+                if (!tmp.dev.clickables[id] || !tmp.dev.clickables[id].unlocked) continue;
+                if (best === null || layers.dev.modules[id].getCost().lt(layers.dev.modules[best].getCost())) best = id;
+            }
+            if (best !== null) player.dev.activeProject = String(best);
+        }
 
         let activeID = player.dev.activeProject;
         devDrainPerSec = new Decimal(0);
@@ -161,6 +185,7 @@ addLayer("dev", {
     
 
     layerShown() { return hasMilestone('hq', 5);},
+    autoUpgrade() { return hasMilestone('g', 19) }, // 28 Gearshifts
     tooltip() { return format(player.dev.points) + " Development Points" },
 
     tabFormat: {
@@ -170,14 +195,15 @@ addLayer("dev", {
                 "blank",
                 ["display-text", "<h2><span style='color: #3498DB;'>Corporate Development</span></h2>"],
                 "blank",
-                ["display-text", "Generate Development Points to Research Modules which unlock upgrades."],
+                ["display-text", "<span class='info-text'>Generate Development Points to Research Modules which unlock upgrades.</span>"],
                 "blank",
                 ["display-text", function() {
                     let Name = player.dev.activeProject ? layers.dev.modules[player.dev.activeProject].name : "None";
                     let Gen = layers.dev.getDPGen();
 
                     // the DP really drained, which is lower than the Drain rate once your DP runs out
-                    let Drain = player.dev.activeProject ? devDrainPerSec : new Decimal(0);
+                    // DP gain is real time, the drain uses trial speed, so turn the drain into real seconds
+                    let Drain = perSecond(player.dev.activeProject ? devDrainPerSec : new Decimal(0));
 
                     let netGrowth = Gen.sub(Drain);
                     // (tiny rounding leftovers count as 0, so it doesn't flicker between +0 and -0)
@@ -218,7 +244,7 @@ addLayer("dev", {
                 "blank",
                 ["display-text", "<h2><span style='color: #67c0fc;'>Data Center</span></h2>"],
                 "blank",
-                ["display-text", "Servers process Data to boost the data base."],
+                ["display-text", "<span class='info-text'>Servers process Data to boost the data base.</span>"],
                 "blank",
                 ["display-text", function() {
                     let recipeDivisor = getDataRecipeDivisor();
@@ -245,7 +271,7 @@ addLayer("dev", {
                 "blank",
                 ["display-text", "<h2><span style='color: #67c0fc;'>Data Milestones</span></h2>"],
                 "blank",
-                ["display-text", "Collect Data to unlock more milestones."],
+                ["display-text", "<span class='info-text'>Collect Data to unlock more milestones.</span>"],
                 "blank",
                 "hr",
                 "blank",
@@ -312,16 +338,16 @@ addLayer("dev", {
         16: createResearchClickable("8e3", 15),
         21: createResearchClickable("2.5e4", () => hasMilestone('dev', 2)),
         22: createResearchClickable("1e5", 21),
-        23: createResearchClickable("2e6", 22),
-        24: createResearchClickable("1e7", 23),
-        25: createResearchClickable("4e7", 24),
-        26: createResearchClickable("1.5e8", 25),
+        23: createResearchClickable("1e6", 22),
+        24: createResearchClickable("7.5e6", 23),
+        25: createResearchClickable("2e7", 24),
+        26: createResearchClickable("1e8", 25),
     },
     
     upgrades: {
         11: {
             title: "Development Boost",
-            description: "1.5x Development Points.",
+            description: "2x Development Points.",
             cost: new Decimal(50), 
             unlocked() { 
                 return player.dev.researchProgress["11_unlocked"];
@@ -511,12 +537,10 @@ addLayer("dev", {
                 let amount = getBuyableAmount(this.layer, this.id);
                 let currentEffect = new Decimal(amount).times(1);
 
-                // the base gets multiplied by the Servers and upgrades, so show what you really get too
                 return `+1 Data per level.<br><br>` +
                        `Level: <b>${formatWhole(amount)}</b><br>` +
                        `Cost: <b>${format(this.cost())}</b> DP<br><br>` +
-                       `Effect: <b>+${format(currentEffect, 2)}</b> base Data/s<br>` +
-                       `(<b>+${format(layers.dev.getDataGen(), 2)}</b> Data/s after boosts)`;
+                       `Effect: <b>+${format(currentEffect, 2)}</b> base Data/s`;
             },
             canAfford() { 
                 return player.dev.points.gte(this.cost()); 
@@ -653,28 +677,28 @@ addLayer("dev", {
             style() { return getMilestoneStyle(this) },
         },
         6: {
-            requirementDescription: "250,000 Data Collected",
+            requirementDescription: "225,000 Data Collected",
             effectDescription: "- Unlock a new row of Project Upgrades.",
             done() {
-                return player.dev.data.gte(2.5e5);
+                return player.dev.data.gte(2.25e5);
             },
             unlocked() { return hasMilestone('dev', 5)},
             style() { return getMilestoneStyle(this) },
         },
         7: {
-            requirementDescription: "315,000 Data Collected",
-            effectDescription: "- 1.35x Drain.",
+            requirementDescription: "300,000 Data Collected",
+            effectDescription: "- 1.4x Drain.",
             done() {
-                return player.dev.data.gte(3.15e5);
+                return player.dev.data.gte(3e5);
             },
             unlocked() { return hasMilestone('dev', 6)},
             style() { return getMilestoneStyle(this) },
         },
         8: {
-            requirementDescription: "1,000,000 Data Collected",
-            effectDescription: "- 1.5x Drain.",
+            requirementDescription: "750,000 Data Collected",
+            effectDescription: "- 1.65x Drain.",
             done() {
-                return player.dev.data.gte(1e6);
+                return player.dev.data.gte(7.5e5);
             },
             unlocked() { return hasMilestone('dev', 7)},
             style() { return getMilestoneStyle(this) },

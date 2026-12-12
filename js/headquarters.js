@@ -13,17 +13,38 @@ const PROJECT_REQUIREMENT = {
     currencyDisplayName: "Projects",
     currencyInternalName: "projects",
     currencyLayer: "hq",
-    costText: "Require", // shown instead of "Cost" on the upgrade
+    costText: "Require",
     canAfford() { return player.hq.projects.gte(this.cost) },
     pay() {},
 };
+
+// ---------------------------------------------------------------
+// HQ trial twist (Jelly Bean Trials only):
+// Caffeine: every cycle each Employee drinks 1 Coffee Cup, it becomes Caffeine, Caffeine speeds up tasks
+// ---------------------------------------------------------------
+const CUPS_PER_EMPLOYEE = 1;
+
+function hqTwistActive() {
+    return inTrial() && player.hq.points.gt(0);
+}
+
+function getCaffeineMult() {
+    if (!inTrial()) return new Decimal(1);
+    let perOoM = hasMilestone('hq', 1) ? 0.15 : 0.1;
+    return player.hq.caffeine.add(1).log10().times(perOoM).add(1);
+}
+
+// 9 Projects milestone (trials only): x1.05 Jelly Beans per Project this trial
+function getHQProjectBeanMult() {
+    if (!inTrial() || !hasMilestone('hq', 3)) return new Decimal(1);
+    return new Decimal(1.05).pow(player.hq.projects);
+}
 
 // HQ milestone 8: every 12 Employees add +1x to Data
 function getEmployeeDataBoost() {
     return new Decimal(1).add(player.hq.points.div(12));
 }
 
-// How many tasks each employee completes per cycle
 function getTaskMultiplier() {
     let taskMultiplier = new Decimal(1);
 
@@ -43,6 +64,7 @@ function getTaskMultiplier() {
 addLayer("hq", { 
     name: "Head Quarters",
     symbol: "HQ",
+    image() { return nodeImage("hq") },
     row: 3, 
     position: 0,
     startData() { return {
@@ -53,19 +75,23 @@ addLayer("hq", {
         projects: new Decimal(0),     
         bestProjects: new Decimal(0), 
         or: new Decimal(0),
-        
+        caffeine: new Decimal(0),
     }},
     color: "#bf0202",
-    requires: new Decimal("1e1700"),
+    requires() { return new Decimal(inTrial() ? "1e1750" : "1e1700") },
     exponent() {
         let exp = new Decimal(3.2);
-        if (hasMilestone('dev', 4)) exp = exp.div(getEmployeeExponentDivisor()); // Data milestone 4
+        if (hasMilestone('dev', 4)) exp = exp.div(getEmployeeExponentDivisor());
         return exp;
     },
     resource: "Employees",
     baseResource: "Beans",
     baseAmount() { return player.points }, 
     type: "static",
+    // 25 Gearshifts: Employees come by themselves, without a reset
+    canBuyMax() { return player.g.shifts >= 25 },
+    autoPrestige() { return player.g.shifts >= 25 },
+    resetsNothing() { return player.g.shifts >= 25 },
     hotkeys: [
         {key: "h", description: "H: Reset for Employees", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
     ],
@@ -83,12 +109,14 @@ addLayer("hq", {
         if (hasUpgrade('hq', 14)) {baseTime = baseTime.sub(upgradeEffect('hq', 14))}
         if (hasUpgrade('hq', 23)) {baseTime = baseTime.sub(0.5);}
         if (hasUpgrade('hq', 35)) {baseTime = baseTime.sub(1);}
+        if (inTrial() && researchDone("nightShift")) baseTime = baseTime.sub(1);
         return baseTime.max(0.01); 
     },
     getOR() {
         let projects = player.hq.bestProjects || new Decimal(0);
         let modules = new Decimal(player.dev?.upgrades?.length || 0);
-        let research = player.l && player.l.researchPoints ? player.l.researchPoints : new Decimal(0);
+        // total Research Points minted, so moving points into the mix doesn't change it
+        let research = getBuyableAmount('l', 11).add(getBuyableAmount('l', 12));
 
         let fromProjects = projects.gt(0) ? projects.pow(1.05) : new Decimal(0);
         let fromModules = modules.gt(0) ? modules.pow(1.75) : new Decimal(0);
@@ -124,7 +152,7 @@ addLayer("hq", {
                 ["bar", "taskBar"], 
                 "blank",
                 ["display-text", function() {
-                    let taskRate = new Decimal(player.hq.points || 0).times(getTaskMultiplier());
+                    let taskRate = new Decimal(player.hq.points || 0).times(getTaskMultiplier()).times(getCaffeineMult()).times(getGearHQMult());
                     let currentTimeLimit = layers.hq.timerMax(); 
                     
                     let timeString = "";
@@ -134,13 +162,19 @@ addLayer("hq", {
                     } else {
                         timeString = "every " + format(currentTimeLimit, 2) + " seconds";
                     }
-                    return "<span style='font-size: 13px; color: #95A5A6;'>Employees complete: <b style='color: #27AE60;'>+" + 
+                    return "<span class='info-text'>Employees complete: <b style='color: #27AE60;'>+" +
                            formatWhole(taskRate) + " Tasks</b> " + timeString + "</span>";
                 }],
+                function() {
+                    if (!hqTwistActive()) return "";
+                    let caffeine = "Caffeine: <b style='color: #8B4513;'>" + formatWhole(player.hq.caffeine) + "</b> (x" + format(getCaffeineMult(), 2) + " tasks)<br>" +
+                        "<span class='info-text'>Every cycle each Employee drinks " + CUPS_PER_EMPLOYEE + " Coffee Cup</span>";
+                    return ["column", ["blank", ["display-text", caffeine]]];
+                },
                 "blank",
                 ["display-text", function() {
                     return "Completed Projects: <h3 style='color: #e6b14e; display: inline;'>" + formatWhole(player.hq.projects) + "</h3><br>" +
-                           "<span style='font-size: 11px; color: #BDC3C7;'>Best Project: " + formatWhole(player.hq.bestProjects) + "</span>";
+                           "<span class='info-text'>Best Project: " + formatWhole(player.hq.bestProjects) + "</span>";
                 }],
                 "blank",
                 "hr",
@@ -155,7 +189,7 @@ addLayer("hq", {
                 "blank",
                 ["display-text", "<h3>Corporate Upgrades</h3>"],
                 ["display-text", function() {
-                    return "Reach the required <b>Completed Projects</b> to buy upgrades, they are not spent.<br>" +
+                    return "<span class='info-text'>Reach the required <b>Completed Projects</b> to buy upgrades, they are not spent.</span><br>" +
                            "Current: <b style='color: #e6b14e;'>" + formatWhole(player.hq.projects) + " Projects</b> Available";
                 }],
                 "blank",
@@ -194,10 +228,13 @@ addLayer("hq", {
     },
 
     update(diff) {
+        if (getBuyableAmount('hq', 11).gt(50)) setBuyableAmount('hq', 11, new Decimal(50)); // Friction Reduction cap (older saves)
+        if (player.g.bestOpt && player.g.bestOpt[11] > 50) player.g.bestOpt[11] = 50;
         if (!player.hq.unlocked) return;
         let maxTime = new Decimal(layers.hq.timerMax()).toNumber();
 
-        player.hq.taskTimer = Number(player.hq.taskTimer || 0) + Number(diff);
+        // in trials the task cycle runs on real time, trial speed doesn't speed it up (for now)
+        player.hq.taskTimer = Number(player.hq.taskTimer || 0) + Number(inTrial() ? diff / getTrialSpeed() : diff);
 
         if (player.hq.taskTimer >= maxTime) {
             // A long tick (like offline time) can hold several cycles, and leftover time carries over
@@ -205,7 +242,14 @@ addLayer("hq", {
             player.hq.taskTimer -= cycles * maxTime;
 
             let employeeCount = new Decimal(player.hq.points || 0);
-            let totalTaskGain = employeeCount.times(getTaskMultiplier()).times(cycles);
+            if (inTrial()) {
+                let drunk = employeeCount.times(CUPS_PER_EMPLOYEE * cycles).min(player.c.points).floor();
+                player.c.points = player.c.points.sub(drunk);
+                let perCup = hasUpgrade('g', 26) ? upgradeEffect('g', 26) : new Decimal(1);
+                if (hasUpgrade('jb', 44)) perCup = perCup.times(upgradeEffect('jb', 44));
+                player.hq.caffeine = player.hq.caffeine.add(drunk.times(perCup));
+            }
+            let totalTaskGain = employeeCount.times(getTaskMultiplier()).times(getCaffeineMult()).times(getGearHQMult()).times(cycles);
             player.hq.tasks = new Decimal(player.hq.tasks || 0).add(totalTaskGain);
 
             let required = new Decimal(layers.hq.tasksNeeded());
@@ -221,16 +265,16 @@ addLayer("hq", {
 
            
         }
-        if (hasMilestone('hq', 0)) { 
+        if (hasMilestone('hq', 0) && !inTrial()) { 
             player.s.points = player.s.points.max(2);
         }
-        if (hasMilestone('hq', 1)) { 
+        if (hasMilestone('hq', 1) && !inTrial()) { 
             player.s.points = player.s.points.max(3);
         }
-        if (hasMilestone('hq', 2)) { 
+        if (hasMilestone('hq', 2) && !inTrial()) { 
             player.s.points = player.s.points.max(4);
         }
-        if (hasMilestone('hq', 3)) { 
+        if (hasMilestone('hq', 3) && !inTrial()) { 
             player.s.points = player.s.points.max(5);
         }
         // The 6th Star has to be bought once, after that HQ resets keep it
@@ -238,15 +282,13 @@ addLayer("hq", {
         if (hasMilestone('dev', 9) && player.dev.sixthStar) {
             player.s.points = player.s.points.max(6);
         }
-        if (hasMilestone('hq', 4)) {
+        if (hasMilestone('hq', 4) && !inTrial()) {
             autoBuyUpgradeRow('c', 6); // Row 4 Coffee Cups
             autoBuyUpgradeRow('c', 7); // Row 3 Milk
             autoBuyUpgradeRow('p', 3); // Row 3 Customers
         }
-        if (hasMilestone('hq', 10)) {
-            autoBuyUpgradeRow('w', 1); // all Warehouse upgrades
-            autoBuyUpgradeRow('w', 2);
-            autoBuyUpgradeRow('w', 3);
+        if (hasMilestone('hq', 10) && !inTrial()) {
+            for (let row = 1; row <= 3; row++) autoBuyUpgradeRow('w', row);
         }
 
     },
@@ -288,41 +330,41 @@ addLayer("hq", {
         0: {
             requirementDescription: "2 Projects Completed",
             done() { return player.hq.bestProjects.gte(2) },
-            effectDescription: "- Keep 2 stars on HQ reset<br> - -1s task completion<br> - ^1.2 Beans and ^1.1 Milk",
+            effectDescription() { return inTrial() ? "- -1s task completion" : "- Keep 2 stars on HQ reset<br> - -1s task completion<br> - ^1.2 Beans and ^1.1 Milk" },
             style() { return getMilestoneStyle(this) },
         },
         1: {
             requirementDescription: "3 Projects Completed",
             done() { return player.hq.bestProjects.gte(3) },
-            effectDescription: "- Keep 3 stars on HQ reset <br> - Keep Mixture Presets",
+            effectDescription() { return inTrial() ? "- Caffeine boosts tasks +15% per OoM instead of +10%" : "- Keep 3 stars on HQ reset" },
             style() { return getMilestoneStyle(this) },
         },
         2: {
             requirementDescription: "5 Projects Completed",
             done() { return player.hq.bestProjects.gte(5) },
-            effectDescription: "- Keep 4 stars on HQ reset<br> - -1s task completion",
+            effectDescription() { return (inTrial() ? "" : "- Keep 4 stars on HQ reset<br>") + " - -1s task completion" },
             unlocked() { return hasMilestone('hq', 1) },
             style() { return getMilestoneStyle(this) },
         },
         3: {
             requirementDescription: "9 Projects Completed",
             done() { return player.hq.bestProjects.gte(9) },
-            effectDescription: " - Keep 5 stars on HQ reset <br> - Auto-collect Warehouse Permits",
+            effectDescription() { return inTrial() ? "- Jelly Beans x1.05 per Project this trial<br>Currently: x" + format(getHQProjectBeanMult(), 2) : " - Keep 5 stars on HQ reset <br> - Auto-collect Warehouse Permits" },
             unlocked() { return hasMilestone('hq', 2) },
             style() { return getMilestoneStyle(this) },
         },
         4: {
             requirementDescription: "10 Projects Completed",
-            done() { return player.hq.bestProjects.gte(10) },
+            done() { return player.hq.bestProjects.gte(10) && !inTrial() }, // not in trials, so no pop-up either
             effectDescription: " - Auto-Buy the last rows of Coffee Cups, Milk, and Customers ",
-            unlocked() { return hasMilestone('hq', 3) },
+            unlocked() { return hasMilestone('hq', 3) && !inTrial() }, // hidden in trials
             style() { return getMilestoneStyle(this) },
         },
         5: {
             requirementDescription: "12 Projects Completed",
             done() { return player.hq.bestProjects.gte(12) },
-            effectDescription: " - Auto-Buy Lab Upgrades, it automatically rotates every 1.5s<br> - Unlock Developments",
-            unlocked() { return hasMilestone('hq', 4) },
+            effectDescription() { return inTrial() ? "- Unlock new researches<br>- Unlock Developments" : "- Auto-Buy Lab Upgrades<br>- Unlock Developments" },
+            unlocked() { return hasMilestone('hq', 4) || (inTrial() && hasMilestone('hq', 3)) }, // in trials it follows the 9 Projects one
             style() { return getMilestoneStyle(this) },
         },
         6: {
@@ -359,14 +401,14 @@ addLayer("hq", {
             requirementDescription: "37 Projects Completed",
             done() { return player.hq.bestProjects.gte(37) },
             effectDescription: " - Auto-Buy Warehouse upgrades",
-            unlocked() { return hasMilestone('hq', 9) },
+            unlocked() { return hasMilestone('hq', 9) && !inTrial() },
             style() { return getMilestoneStyle(this) },
         },
         11: {
             requirementDescription: "39 Projects Completed",
             done() { return player.hq.bestProjects.gte(39) },
             effectDescription: " - Improve Development Scaling 2.0 (Data ^0.5 -> ^0.85)<br> - Improve Employees are exhausting (0.2 -> 0.35 per Employee)",
-            unlocked() { return hasMilestone('hq', 10) },
+            unlocked() { return hasMilestone('hq', 10) || (inTrial() && hasMilestone('hq', 9)) },
             style() { return getMilestoneStyle(this) },
         },
     },
@@ -434,11 +476,11 @@ addLayer("hq", {
         },
         21: {
             title: "Overclocked",
-            description: "3x Drain.",
+            description() { return inTrial() ? "2x Development Points." : "4x Drain." },
             cost: new Decimal(13),
             ...PROJECT_REQUIREMENT,
             effect() {
-                return new Decimal(3);
+                return new Decimal(inTrial() ? 2 : 4);
             },
             unlocked() {
                 return hasMilestone('hq', 5);
@@ -586,7 +628,8 @@ addLayer("hq", {
 
         11: {
             title: "Friction Reduction",
-            cost(x) { 
+            purchaseLimit: new Decimal(50), // it's a power on Beans, so it stops at 50 levels
+            cost(x) {
                 let level = x || getBuyableAmount(this.layer, this.id);
                 let baseScaling = new Decimal(1.1).pow(level);
                 

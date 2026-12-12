@@ -7,7 +7,7 @@ function getStartOptions() {
 		autosave: true,
 		msDisplay: "always",
 		theme: "default",
-		hqTree: false,
+		hqTree: true,
 		offlineProd: true,
 		hideChallenges: false,
 		showStory: true,
@@ -15,7 +15,37 @@ function getStartOptions() {
 		oldStyle: false,
 		forceTooltips: true,
 		hideMilestonePopups: false,
+		nodeIcons: "clear",
+		nodeShape: "octagon",
+		starDustPopups: true,
 	}
+}
+
+const NODE_SHAPES = ["octagon", "round"];
+
+function nodeShape() {
+	return NODE_SHAPES.includes(options.nodeShape) ? options.nodeShape : NODE_SHAPES[0];
+}
+
+function switchNodeShape() {
+	options.nodeShape = NODE_SHAPES[(NODE_SHAPES.indexOf(nodeShape()) + 1) % NODE_SHAPES.length];
+}
+
+// Tree node picture, or nothing (so the letters show) when Node Icons is off
+function nodeImage(name) {
+	if (options.nodeIcons === false) return undefined;
+	return "resources/nodes/" + (options.nodeIcons === "clear" ? "clear/" : "") + name + ".svg";
+}
+
+const NODE_ICON_MODES = [false, true, "clear"];
+
+function switchNodeIcons() {
+	let i = NODE_ICON_MODES.indexOf(options.nodeIcons);
+	options.nodeIcons = NODE_ICON_MODES[(Math.max(i, 0) + 1) % NODE_ICON_MODES.length];
+}
+
+function nodeIconsText() {
+	return options.nodeIcons === false ? "Letters" : options.nodeIcons === "clear" ? "Transparent" : "Icons";
 }
 
 function toggleOpt(name) {
@@ -41,6 +71,7 @@ function changeTreeQuality() {
 	document.body.style.setProperty('--hqProperty2a', on ? "-4px -4px 4px rgba(0, 0, 0, 0.25) inset" : "-4px -4px 4px rgba(0, 0, 0, 0) inset");
 	document.body.style.setProperty('--hqProperty2b', on ? "0px 0px 20px var(--background)" : "");
 	document.body.style.setProperty('--hqProperty3', on ? "2px 2px 4px rgba(0, 0, 0, 0.25)" : "none");
+	document.body.style.setProperty('--hqShade', on ? "linear-gradient(135deg, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.25) 100%)" : "none");
 }
 function toggleAuto(toggle) {
 	Vue.set(player[toggle[0]], [toggle[1]], !player[toggle[0]][toggle[1]]);

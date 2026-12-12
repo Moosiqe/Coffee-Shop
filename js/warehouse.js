@@ -1,4 +1,5 @@
-const BoughtStyleWarehouse = { 
+let shelfInfoOpen = false;
+const BoughtStyleWarehouse = {
     "background-color": "#1ABC9C", 
     "color": "#000000",
     "box-shadow": "0 0 15px #1ABC9C, inset 0 0 10px rgba(253, 255, 255, 0.61)"
@@ -9,6 +10,7 @@ function getUpgradeStyleWarehouse(upgrade) {
 addLayer("w", { 
     name: "Warehouse",
     symbol: "W",
+    image() { return nodeImage("w") },
     row: 2, 
     position: 1,
     
@@ -40,7 +42,7 @@ addLayer("w", {
     },
 
     autoPrestige() {
-        return hasMilestone('hq', 3);
+        return (hasMilestone('hq', 3) && !inTrial()) || (inTrial() && researchDone("autoPermits"));
     },
     hotkeys: [
         {key: "w", description: "W: Reset for Warehouse Permits", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
@@ -55,8 +57,24 @@ addLayer("w", {
         "blank",
         ["display-text", "<h3>Warehouse Logistical Upgrades</h3>"],
         "blank",
-        "upgrades" 
+        "upgrades",
+        function() {
+            if (!inTrial()) return "";
+            let buttons = Object.keys(FLAVORS).map((id, i) => ["clickable", 101 + i]);
+            let rows = [];
+            for (let i = 0; i < buttons.length; i += 5) rows.push(["row", buttons.slice(i, i + 5)]);
+            return ["column", [
+                "blank",
+                "hr",
+                "blank",
+                ["display-text", "<h3 style='display: inline;'>Shelf Space</h3>" + infoButton("shelfInfoOpen", "margin-left: 8px;") +
+                    (shelfInfoOpen ? "<br><span class='info-text'>A shelf every 10 Permits, up to 3.<br>Rare Flavors on a shelf get x1.25.</span>" : "")],
+                ["display-text", "Shelves used: " + player.jb.shelf.length + " / " + getShelfSlots()],
+                "blank",
+            ].concat(rows)];
+        },
     ],
+    // the Shelf Space buttons (clickables) are added in jellybean.js, after the Flavor list exists
 
     upgrades: {
         rows: 3,
@@ -281,5 +299,17 @@ addLayer("w", {
 
      
 
-    branches: ["s"] 
+    branches: ["s"]
 });
+
+// Permit Office research: in trials, Warehouse upgrades only require Permits instead of spending them
+function permitsNotSpent() {
+    return inTrial() && researchDone("autoPermits");
+}
+for (let id in layers.w.upgrades) {
+    let upg = layers.w.upgrades[id];
+    if (typeof upg !== "object") continue;
+    upg.canAfford = function() { return player.w.points.gte(tmp.w.upgrades[id].cost) };
+    upg.pay = function() { if (!permitsNotSpent()) player.w.points = player.w.points.sub(tmp.w.upgrades[id].cost) };
+    upg.costText = function() { return permitsNotSpent() ? "Require" : "Cost" };
+}

@@ -42,7 +42,20 @@ h1, h2, h3, b, input {
     cursor: pointer !important;
 }
 
+/* Clickables can set "--button-color" in their style to get their own color and glow,
+   the inline style can't beat the !important above. Without it they stay green. */
+.upg.can[id^="clickable-"] {
+    background-color: var(--button-color, #77bf5f) !important;
+    box-shadow: 0 0 15px var(--button-color, #a6f18d), inset 0 0 10px rgba(255, 255, 255, 0.61) !important;
+}
+
 #points {
 	color: var(--points);
 	text-shadow: 0 0 10px var(--points);
+}
+
+/* Small grey info text, used for every explanation line in the game */
+.info-text {
+    font-size: 13px;
+    color: #95A5A6;
 }

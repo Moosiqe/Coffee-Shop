@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g transform="translate(50 50) scale(0.8) translate(-50 -50)">
+  <g stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- flag -->
+    <path d="M50 26 L50 10" fill="none"/>
+    <path d="M50 11 L64 15 L50 20 Z" fill="#e74c3c" stroke-width="3"/>
+    <!-- tall building -->
+    <path d="M32 26 L68 26 L68 88 L32 88 Z" fill="#8fa3b8"/>
+    <!-- side buildings -->
+    <path d="M14 50 L32 50 L32 88 L14 88 Z" fill="#6d8299"/>
+    <path d="M68 44 L86 44 L86 88 L68 88 Z" fill="#6d8299"/>
+    <!-- door -->
+    <path d="M44 88 L44 74 L56 74 L56 88" fill="#7a4524"/>
+  </g>
+  <!-- windows -->
+  <g fill="#f5d76e" stroke="#1a1a1a" stroke-width="2.5">
+    <rect x="38" y="33" width="8" height="8" rx="1"/>
+    <rect x="54" y="33" width="8" height="8" rx="1"/>
+    <rect x="38" y="48" width="8" height="8" rx="1"/>
+    <rect x="54" y="48" width="8" height="8" rx="1"/>
+    <rect x="19" y="58" width="8" height="7" rx="1"/>
+    <rect x="73" y="52" width="8" height="7" rx="1"/>
+    <rect x="73" y="66" width="8" height="7" rx="1"/>
+  </g>
+  </g>
+</svg>

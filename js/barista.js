@@ -1,6 +1,12 @@
-addLayer("b", { 
+// Leftover part of a buy when trial speed isn't a whole number
+let baristaAutoBuys = 0;
+
+const DRINK_BUTTON_STYLE = { "width": "90px", "height": "40px", "min-height": "40px", "margin": "4px", "font-size": "11px", "--button-color": "#E67E22" };
+
+addLayer("b", {
     name: "Baristas",
     symbol: "B",
+    image() { return nodeImage("b") },
     row: 1, 
     position: 1,
     startData() { return {
@@ -11,12 +17,12 @@ addLayer("b", {
     requires: new Decimal(11), 
     resource: "Baristas",
     baseResource: "Coffee Cups",
-    baseAmount() { return player.c.points }, // Checks Coffee Cups layer!
+    baseAmount() { return player.c.points },
     type: "static",
     base: 1.5, 
     exponent: 0.7,
 
-    gainMult() { return new Decimal(1) },
+    gainMult() { return new Decimal(1).div(trialFlavorEffect("blueberry")) },
     gainExp() { return new Decimal(1) },
 
     canBuyMax() { 
@@ -30,18 +36,41 @@ addLayer("b", {
     },
 
      update(diff) {
-        // --- STAR MILESTONE 1: AUTOMATED BARISTA HIRING ---
-        // Automatically purchases Buyable 11 and Buyable 12 if affordable!
         if (hasMilestone('s', 1)) {
-            if (canBuyBuyable('b', 11)) buyBuyable('b', 11);
-            if (canBuyBuyable('b', 12)) buyBuyable('b', 12);
-            if (canBuyBuyable('b', 13)) buyBuyable('b', 13);
+            baristaAutoBuys += getTrialSpeed();
+            let times = Math.floor(baristaAutoBuys);
+            baristaAutoBuys -= times;
+            for (let i = 0; i < times; i++) {
+                if (canBuyBuyable('b', 11)) buyBuyable('b', 11);
+                if (canBuyBuyable('b', 12)) buyBuyable('b', 12);
+                if (canBuyBuyable('b', 13)) buyBuyable('b', 13);
+            }
         }
     },
-    // This handles the display on the screen
-    tabFormat: [
+    tabFormat: {
+      "Baristas": {
+        buttonStyle: { "border-radius": "12px", "padding": "5px 15px" },
+        content: [
         "main-display",
         "prestige-button",
+        "blank",
+        function() {
+            if (!inTrial()) return "";
+            return ["bar", "energy"];
+        },
+        "blank",
+        ["display-text", function() {
+            if (!inTrial()) return "";
+            if (autoServing()) return "Customers are served automatically.";
+            if (player.jb.order < 0) return "Waiting for a customer...";
+            return "A customer wants a <b>" + DRINKS[player.jb.order] + "</b>! (" + Math.ceil(player.jb.orderTime) + "s)";
+        }],
+        "clickables",
+        ["display-text", function() {
+            if (!inTrial()) return "";
+            return "Streak: " + player.jb.streak + " / " + MAX_STREAK + " (+" + formatWhole(getServeEnergy()) + " energy per order)<br>" +
+                   "Streak boost: " + format(getStreakMult(), 2) + "x Beans";
+        }],
         "blank",
         "milestones",
         "blank",
@@ -51,7 +80,64 @@ addLayer("b", {
         "blank",
         "buyables",
         "blank"
-    ],
+        ],
+      },
+      "Tips": {
+        unlocked() { return player.jb.tipsTotal.gt(0) },
+        buttonStyle: { "border-radius": "12px", "padding": "5px 15px" },
+        content: [
+            "blank",
+            ["display-text", function() {
+                return "You have <h2 style='color: #77bf5f;'>" + format(player.jb.tips, 1) + "</h2> Tips<br>" +
+                    "<span class='info-text'>Every customer you serve tips you, more with a longer streak.</span><br><br>" +
+                    "Best Tips: " + format(player.jb.tipsBest, 1) + " (x" + format(getTipsBeanMult(), 2) + " Jelly Beans)";
+            }],
+            "blank",
+            // the Tip upgrades are Jelly Bean buyables, since the Barista layer resets in trials
+            ["layer-proxy", ["jb", [["row", [["buyable", 91], ["blank", ["8px", "10px"]], ["buyable", 92], ["blank", ["8px", "10px"]], ["buyable", 93], ["blank", ["8px", "10px"]], ["buyable", 94], ["blank", ["8px", "10px"]], ["buyable", 95]]]]]],
+        ],
+      },
+    },
+
+    bars: {
+        energy: {
+            direction: RIGHT,
+            width: 300,
+            height: 25,
+            progress() { return player.jb.energy / getMaxEnergy() },
+            display() {
+                return "Energy: " + formatWhole(player.jb.energy) + " / " + formatWhole(getMaxEnergy()) +
+                       " (Beans ^" + format(getBaristaEnergyPower(), 2) + ")";
+            },
+            fillStyle: { "background-color": "#27ae60" },
+            textStyle: { "color": "#FFFFFF" },
+        },
+    },
+
+    // --- Customer Orders (Jelly Bean Trials only) ---
+    clickables: {
+        11: {
+            display() { return "Macchiato" },
+            canClick() { return player.jb.order >= 0 },
+            onClick() { serveDrink(0) },
+            unlocked() { return inTrial() && !autoServing() },
+            style() { return DRINK_BUTTON_STYLE },
+        },
+        12: {
+            display() { return "Flat White" },
+            canClick() { return player.jb.order >= 0 },
+            onClick() { serveDrink(1) },
+            unlocked() { return inTrial() && !autoServing() },
+            style() { return DRINK_BUTTON_STYLE },
+        },
+        13: {
+            display() { return "Cappuccino" },
+            canClick() { return player.jb.order >= 0 },
+            onClick() { serveDrink(2) },
+            unlocked() { return inTrial() && !autoServing() },
+            style() { return DRINK_BUTTON_STYLE },
+        },
+    },
 
     // --- MILESTONES BARISTAS ---
     milestones: {
@@ -122,7 +208,7 @@ addLayer("b", {
                 if (hasUpgrade('c', 43)) {
                     baseEffect = baseEffect.times(upgradeEffect('c', 43));
                 }
-                
+
                 return baseEffect;
             },
             unlocked() {

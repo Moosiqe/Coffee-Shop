@@ -3,6 +3,8 @@ function hasUpgrade(layer, id) {
 }
 
 function hasMilestone(layer, id) {
+	let m = tmp[layer] && tmp[layer].milestones && tmp[layer].milestones[id]
+	if (m && m.unlocked === false) return false // hidden milestones give nothing until unlocked
 	return ((player[layer].milestones.includes(toNumber(id)) || player[layer].milestones.includes(id.toString())) && !tmp[layer].deactivated)
 }
 

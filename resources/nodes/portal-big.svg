@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g transform="translate(50 50) scale(1.15) translate(-50 -50)">
+  <path d="M87.88 65.69 L65.69 87.88 L34.31 87.88 L12.12 65.69 L12.12 34.31 L34.31 12.12 L65.69 12.12 L87.88 34.31 Z" fill="#3b2a5c" stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round"/>
+  <g fill="none" stroke-width="4.5" stroke-linecap="butt" stroke-linejoin="miter"><animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="5s" repeatCount="indefinite"/>
+    <path d="M37.37 19.51 L62.63 19.51 L80.49 37.37 L80.49 62.63 L62.63 80.49 L37.37 80.49" stroke="#ff6ec7"/>
+    <path d="M74.48 39.86 L74.48 60.14 L60.14 74.48 L39.86 74.48 L25.52 60.14 L25.52 39.86" stroke="#c9b8ff"/>
+    <path d="M57.65 68.48 L42.35 68.48 L31.52 57.65 L31.52 42.35 L42.35 31.52 L57.65 31.52" stroke="#9fe3ff"/>
+    <path d="M37.53 55.17 L37.53 44.83 L44.83 37.53 L55.17 37.53 L62.47 44.83 L62.47 55.17" stroke="#8fd694"/>
+  </g>
+  <path d="M48.3 45.9 L51.7 45.9 L54.1 48.3 L54.1 51.7 L51.7 54.1 L48.3 54.1 L45.9 51.7 L45.9 48.3 Z" fill="#ffd84a"/>
+  </g>
+</svg>

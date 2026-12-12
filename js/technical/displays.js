@@ -15,11 +15,11 @@ function prestigeButtonText(layer) {
 function constructNodeStyle(layer){
 	let style = []
 	if ((tmp[layer].isLayer && layerunlocked(layer)) || (!tmp[layer].isLayer && tmp[layer].canClick))
-		style.push({'background-color': tmp[layer].color})
+		style.push({'background-color': tmp[layer].color, '--node-color': tmp[layer].color})
 	if (tmp[layer].image !== undefined)
-		style.push({'background-image': 'url("' + tmp[layer].image + '")'})
+		style.push({'background-image': 'url("' + tmp[layer].image + '")', '--node-image': 'url("' + new URL(tmp[layer].image, document.baseURI).href + '")'})
 	if(tmp[layer].notify && player[layer].unlocked)
-		style.push({'box-shadow': 'var(--hqProperty2a), 0 0 20px ' + tmp[layer].trueGlowColor})
+		style.push({'box-shadow': 'var(--hqProperty2a), 0 0 20px ' + tmp[layer].trueGlowColor, '--glow-color': tmp[layer].trueGlowColor})
 	style.push(tmp[layer].nodeStyle)
     return style
 }

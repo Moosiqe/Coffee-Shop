@@ -7,7 +7,6 @@ function getUpgradeStyleCustomers(upgrade) {
     return hasUpgrade(upgrade.layer, upgrade.id) ? BoughtStyleCustomers : {};
 }
 
-// Customers per second, used by both update() and the tab display
 function getCustomerGain() {
     let customerGain = player.p.points.pow(1.38)
 
@@ -21,11 +20,12 @@ function getCustomerGain() {
     if (hasUpgrade('p', 21)) customerGain = customerGain.times(upgradeEffect('p', 21))
     if (hasUpgrade('p', 32)) customerGain = customerGain.times(upgradeEffect('p', 32))
     if (hasUpgrade('w', 24)) customerGain = customerGain.times(upgradeEffect('w', 24))
+    customerGain = customerGain.times(getHypeMult())
+    customerGain = customerGain.times(perkEffect("regulars"))
 
     return customerGain
 }
 
-// VIP Customers per second (needs Popularity milestone 1)
 function getVipGain() {
     if (!hasMilestone('p', 1)) return new Decimal(0)
 
@@ -40,9 +40,10 @@ function getVipGain() {
     return vipGain
 }
 addLayer("p", {
-    name: "Popularity", // This is optional, only used in a few places, If absent it just uses the layer id.
-    symbol: "P", // This appears on the layer's node. Default is the id with the first letter capitalized
-    position: 0, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
+    name: "Popularity",
+    symbol: "P",
+    image() { return nodeImage("p") },
+    position: 0,
     startData() { return {
         visible: true,
         unlocked: false,
@@ -51,18 +52,19 @@ addLayer("p", {
         vipCustomers: new Decimal(0),
     }},
     color: "#5cd238",
-    requires: new Decimal(10), // Can be a function that takes requirement increases into account
-    resource: "Popularity", // Name of prestige currency
-    baseResource: "Coffee Cups", // Name of resource prestige is based on
-    baseAmount() {return player.c.points}, // Get the current amount of baseResource
-    type: "static", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
-    base: 1.1, // Base for the exponent of the static formula
-    exponent: 1.45, // Prestige currency exponent
-    gainMult() { // Calculate the multiplier for main currency from bonuses
+    requires: new Decimal(10),
+    resource: "Popularity",
+    baseResource: "Coffee Cups",
+    baseAmount() {return player.c.points},
+    type: "static",
+    base: 1.1,
+    exponent: 1.45,
+    gainMult() {
         mult = new Decimal(1)
+        mult = mult.div(trialFlavorEffect("grape"))
         return mult
     },
-    gainExp() { // Calculate the exponent on main currency from bonuses
+    gainExp() {
         return new Decimal(1)
     },
     canBuyMax() { 
@@ -83,20 +85,27 @@ addLayer("p", {
         }
     },
 
+
     tabFormat: [
         "main-display",
         "prestige-button",
         "blank",
-        ["display-text", function() { 
+        ["display-text", function() {
+            if (!inTrial()) return "";
+            if (player.jb.hypeTime > 0) {
+                return "<b style='color: #9b59b6;'>HYPE!</b> " + format(getHypeMult(), 2) + "x Customers for " + Math.ceil(player.jb.hypeTime) + "s";
+            }
+            return "Hype chance: " + format(getHypeChance(), 2) + "% per second" + (getHypeChance() >= HYPE_MAX_CHANCE ? " (maxed)" : "");
+        }],
+        ["display-text", function() {
             return "You have <h2 style='color: #3498DB'>" + format(player.p.customers) + "</h2> Customers." 
         }],
         ["display-text", function() {
-            return "(+" + format(getCustomerGain()) + "/s)"
+            return "(+" + format(perSecond(getCustomerGain())) + "/s)"
         }],
-         // --- VIP Customer Display Ticker ---
         ["display-text", function() {
             if (!hasMilestone('p', 1)) return "";
-            return "You have <h3 style='color: #F39C12; display: inline;'>" + format(player.p.vipCustomers) + "</h3> VIP Customers (+" + format(getVipGain()) + "/s)"
+            return "You have <h3 style='color: #F39C12; display: inline;'>" + format(player.p.vipCustomers) + "</h3> VIP Customers (+" + format(perSecond(getVipGain())) + "/s)"
         }],
         "milestones",
         "hr",
@@ -166,10 +175,9 @@ addLayer("p", {
                 }
                 return format(currentEffect) + "x"; 
             },
-            // --- ADD THESE 3 LINES TO CHANGE THE CURRENCY ---
-            currencyDisplayName: "Customers",       // The name shown when you hover over the cost
-            currencyInternalName: "customers",      // The exact variable name inside startData()
-            currencyLayer: "p",                     // The layer ID where this variable lives ("p")
+            currencyDisplayName: "Customers",
+            currencyInternalName: "customers",
+            currencyLayer: "p",
             currencyLocation() { return player.p },
             style() { return getUpgradeStyleCustomers(this) }
         },

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g transform="translate(50 50) scale(0.8) translate(-50 -50)">
+  <g stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- box front -->
+    <path d="M18 40 L50 50 L50 88 L18 76 Z" fill="#c8915a"/>
+    <!-- box side -->
+    <path d="M50 50 L82 40 L82 76 L50 88 Z" fill="#a8743f"/>
+    <!-- box top -->
+    <path d="M18 40 L50 28 L82 40 L50 50 Z" fill="#e0b07a"/>
+    <!-- tape -->
+    <path d="M34 34 L66 45 L66 52" fill="none" stroke="#f2e6c8" stroke-width="6"/>
+    <!-- label -->
+    <path d="M26 58 L42 63 L42 72 L26 67 Z" fill="#f2f2f0" stroke-width="3"/>
+  </g>
+  </g>
+</svg>

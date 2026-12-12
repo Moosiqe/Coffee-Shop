@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g transform="translate(50 50) scale(0.85) translate(-50 -50)">
+  <g stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- shoulders -->
+    <path d="M20 88 Q22 66 50 64 Q78 66 80 88 Z" fill="#3b9cf0"/>
+    <!-- head -->
+    <path d="M30 40 Q30 18 50 18 Q70 18 70 40 Q70 60 50 60 Q30 60 30 40 Z" fill="#f6c99b"/>
+    <!-- hair -->
+    <path d="M30 36 Q30 16 50 16 Q70 16 70 36 Q60 26 48 28 Q38 30 30 36 Z" fill="#6b3f22"/>
+    <!-- eyes and smile -->
+    <path d="M42 40 L42 43 M58 40 L58 43" fill="none"/>
+    <path d="M42 49 Q50 56 58 49" fill="none"/>
+  </g>
+  <!-- cheeks -->
+  <circle cx="37" cy="48" r="3" fill="#f08a8a"/>
+  <circle cx="63" cy="48" r="3" fill="#f08a8a"/>
+  </g>
+</svg>

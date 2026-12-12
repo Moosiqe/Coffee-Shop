@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g transform="translate(50 50) scale(0.85) translate(-50 -50)">
+  <g stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- flask -->
+    <path d="M41 16 L59 16 L58 40 L78 78 Q81 86 72 86 L28 86 Q19 86 22 78 L42 40 Z" fill="#f2f2f0"/>
+    <!-- liquid -->
+    <path d="M32 62 Q50 56 68 62 L76 78 Q78 83 72 83 L28 83 Q22 83 24 78 Z" fill="#b06ee0"/>
+    <!-- rim -->
+    <path d="M37 14 L63 14" fill="none" stroke-width="5"/>
+  </g>
+  <!-- bubbles -->
+  <g stroke="#1a1a1a" stroke-width="2.5" fill="#f2f2f0">
+    <circle cx="45" cy="72" r="3.5"/>
+    <circle cx="57" cy="68" r="2.5"/>
+    <circle cx="52" cy="46" r="3"/>
+  </g>
+  </g>
+</svg>

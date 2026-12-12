@@ -20,6 +20,27 @@ html, body {
 	height: 100%;
 }
 
+/* plain white scroll bars, no track behind them */
+* {
+	scrollbar-width: thin;
+	scrollbar-color: #ffffff transparent;
+}
+::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+	background: transparent;
+}
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner {
+	background: transparent;
+}
+::-webkit-scrollbar-thumb {
+	background: #ffffff;
+	border-radius: 4px;
+}
+::-webkit-scrollbar-button {
+	display: none;
+}
+
 td {
 	padding: 0
 }

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g transform="translate(50 50) scale(0.8) translate(-50 -50)">
+  <g stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- laptop screen -->
+    <path d="M24 24 Q24 20 28 20 L72 20 Q76 20 76 24 L76 62 L24 62 Z" fill="#3b4b5e"/>
+    <!-- code lines -->
+    <path d="M32 31 L48 31 M36 39 L58 39 M36 47 L50 47 M32 55 L44 55" fill="none" stroke="#5fd38a" stroke-width="3.5"/>
+    <!-- keyboard base -->
+    <path d="M14 62 L86 62 L82 76 Q81 80 76 80 L24 80 Q19 80 18 76 Z" fill="#b8c2cc"/>
+    <path d="M42 70 L58 70" fill="none" stroke-width="3"/>
+  </g>
+  </g>
+</svg>

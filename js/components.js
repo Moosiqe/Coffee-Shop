@@ -303,6 +303,8 @@ function loadVue() {
 			  	this.time = 0
 			}
 		},
+		// if the button disappears while held (tab change, trial start), stop buying
+		beforeDestroy() { this.stop() },
 	})
 
 	Vue.component('respec-button', {
@@ -310,7 +312,7 @@ function loadVue() {
 		template: `
 			<div v-if="tmp[layer].buyables && tmp[layer].buyables.respec && !(tmp[layer].buyables.showRespec !== undefined && tmp[layer].buyables.showRespec == false)">
 				<div class="tooltipBox respecCheckbox"><input type="checkbox" v-model="player[layer].noRespecConfirm" ><tooltip v-bind:text="'Disable respec confirmation'"></tooltip></div>
-				<button v-on:click="respecBuyables(layer)" v-bind:class="{ longUpg: true, can: player[layer].unlocked, locked: !player[layer].unlocked }" style="margin-right: 18px">{{tmp[layer].buyables.respecText ? tmp[layer].buyables.respecText : "Respec"}}</button>
+				<button v-on:click="respecBuyables(layer)" v-bind:class="{ longUpg: true, can: player[layer].unlocked, locked: !player[layer].unlocked }" style="margin-right: 18px">{{isConfirming('respec' + layer) ? "Confirm" : tmp[layer].buyables.respecText ? tmp[layer].buyables.respecText : "Respec"}}</button>
 			</div>
 			`
 	})
@@ -354,7 +356,7 @@ function loadVue() {
 						let c = layers[this.layer].clickables[this.data]
 						if(this.time >= 5 && run(c.canClick, c)) {
 							run(c.onHold, c)
-						}	
+						}
 						this.time = this.time+1
 					}).bind(this), 50)}
 			},
@@ -364,6 +366,7 @@ function loadVue() {
 			  	this.time = 0
 			}
 		},
+		beforeDestroy() { this.stop() },
 	})
 
 	Vue.component('master-button', {

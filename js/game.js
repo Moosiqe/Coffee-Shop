@@ -172,11 +172,20 @@ function generatePoints(layer, diff) {
 	addPoints(layer, tmp[layer].resetGain.times(diff))
 }
 
-function doReset(layer, force=false) {
+// Manual resets (button, hotkey) have a 0.1s cooldown per layer, so autoclickers can't spam them
+const RESET_COOLDOWN = 100 // ms
+var lastManualReset = {}
+
+function doReset(layer, force=false, auto=false) {
 	if (tmp[layer].type == "none") return
 	let row = tmp[layer].row
 	if (!force) {
-		
+		if (!auto) {
+			let now = Date.now()
+			if (lastManualReset[layer] && now - lastManualReset[layer] < RESET_COOLDOWN) return;
+			lastManualReset[layer] = now
+		}
+
 		if (tmp[layer].canReset === false) return;
 		
 		if (tmp[layer].baseAmount.lt(tmp[layer].requires)) return;
@@ -342,7 +351,10 @@ function gameLoop(diff) {
 		if(diff > limit)
 			diff = limit
 	}
+	// play time counts before trial speed, so it stays real time
+	player.realTimePlayed = (player.realTimePlayed || 0) + diff
 	addTime(diff)
+	if (inTrial()) diff *= getTrialSpeed() // Jelly Bean Trials run faster
 	player.points = player.points.add(tmp.pointGen.times(diff)).max(0)
 
 	for (let x = 0; x <= maxRow; x++){
@@ -366,7 +378,7 @@ function gameLoop(diff) {
 	for (let x = maxRow; x >= 0; x--){
 		for (item in TREE_LAYERS[x]) {
 			let layer = TREE_LAYERS[x][item]
-			if (tmp[layer].autoPrestige && tmp[layer].canReset) doReset(layer);
+			if (tmp[layer].autoPrestige && tmp[layer].canReset) doReset(layer, false, true);
 			if (layers[layer].automate) layers[layer].automate();
 			if (tmp[layer].autoUpgrade) autobuyUpgrades(layer)
 		}
@@ -375,7 +387,7 @@ function gameLoop(diff) {
 	for (row in OTHER_LAYERS){
 		for (item in OTHER_LAYERS[row]) {
 			let layer = OTHER_LAYERS[row][item]
-			if (tmp[layer].autoPrestige && tmp[layer].canReset) doReset(layer);
+			if (tmp[layer].autoPrestige && tmp[layer].canReset) doReset(layer, false, true);
 			if (layers[layer].automate) layers[layer].automate();
 				player[layer].best = player[layer].best.max(player[layer].points)
 			if (tmp[layer].autoUpgrade) autobuyUpgrades(layer)
@@ -390,7 +402,7 @@ function gameLoop(diff) {
 }
 
 function hardReset(resetOptions) {
-	if (!confirm("Are you sure you want to do this? You will lose all your progress!")) return
+	if (!askConfirm("hardReset")) return
 	player = null
 	if(resetOptions) options = null
 	save(true);

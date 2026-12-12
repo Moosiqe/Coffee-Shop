@@ -11,12 +11,10 @@ function getLabPercentages() {
     };
 };
 
-// Data from the Data Center divides recipe requirements
 function getDataRecipeDivisor() {
     return new Decimal(1).add(player.dev.data.add(1).sqrt());
 }
 
-// Everything that divides the Research Point requirement of the recipes (51-53)
 function getRecipeCostDivisor() {
     let divisor = new Decimal(1);
 
@@ -30,7 +28,6 @@ function getRecipeCostDivisor() {
     return divisor;
 }
 
-// Everything that multiplies the effect of all three recipes
 function getRecipeEffectMult() {
     let mult = new Decimal(1);
 
@@ -58,21 +55,31 @@ function autoExtract(id, maxLevels) {
     }
 }
 
-addLayer("l", { 
+// Mixture Presets: once a recipe's ratio is found (first level bought) its preset stays forever,
+// through every reset and trial (saved outside the Lab layer, in player.presetsFound)
+function presetFound(id) {
+    return !!(player.presetsFound && player.presetsFound[id]);
+}
+
+function recipeRatioText(id, percentText, beans, milk) {
+    if (presetFound(id)) return "Ratio: " + beans + " Beans : " + milk + " Milk\n\n";
+    return "Target Ratio: " + percentText + ".\n\n";
+}
+
+addLayer("l", {
     name: "Espresso Lab",
     symbol: "L",
+    image() { return nodeImage("l") },
     row: 2,
     position: -1, 
     startData() { return {
         unlocked: true,
         points: new Decimal(0),
         
-        // 🌟 CUSTOM LAB WALLETS 🌟
         researchPoints: new Decimal(0),
         beanUnits: new Decimal(0), 
         milkUnits: new Decimal(0), 
         
-        // Individual recipe level trackers
         macchiatoLevel: new Decimal(0),
         flatWhiteLevel: new Decimal(0),
         cappuccinoLevel: new Decimal(0),
@@ -84,53 +91,34 @@ addLayer("l", {
     color: "#9B59B6",
     type: "none",
     update(diff) {
+        if (!player.presetsFound) player.presetsFound = {};
+        for (let id of [51, 52, 53]) if (getBuyableAmount('l', id).gt(0)) player.presetsFound[id] = true;
         // Auto-extract Research Data, up to 25 levels per second (at least 1 per tick)
-        if (hasMilestone('s', 3)) {
-            let maxLevelsThisFrame = Math.max(1, Math.floor(25 * diff));
+        if (hasMilestone('s', 3) || (inTrial() && researchDone("autoExtract"))) {
+            // trial speed also speeds it up outside trials (in trials diff is already sped up)
+            let maxLevelsThisFrame = Math.max(1, Math.floor(25 * diff * (inTrial() ? 1 : getTrialSpeed())));
             autoExtract(11, maxLevelsThisFrame);
             autoExtract(12, maxLevelsThisFrame);
         }
-        if (hasMilestone('hq', 5)) { 
-            if (isNaN(player.l.autoPresetIndex) || player.l.autoPresetIndex === undefined) {
-                player.l.autoPresetIndex = 31;
-            }
-
-            player.l.autoSwitchTimer = Number(player.l.autoSwitchTimer || 0) + Number(diff);
-
-            if (player.l.autoSwitchTimer >= 1.5) {
-                player.l.autoSwitchTimer = 0; 
-
-                let currentClickable = layers.l.clickables[player.l.autoPresetIndex];
-
-                if (currentClickable && currentClickable.unlocked() && currentClickable.canClick()) {
-                    currentClickable.onClick();
-                }
-
-                for (let buyableId = 51; buyableId <= 53; buyableId++) {
-                    let targetBuyable = layers.l.buyables[buyableId];
-                    // capped, so a broken cost can never freeze the game
-                    let bought = 0;
-                    while (bought < 10000 && targetBuyable && targetBuyable.unlocked() && targetBuyable.canAfford()) {
-                        targetBuyable.buy();
-                        bought++;
-                    }
-                }
-                updateTemp();
-
-                player.l.autoPresetIndex = Number(player.l.autoPresetIndex) + 1;
-                if (player.l.autoPresetIndex > 33) {
-                    player.l.autoPresetIndex = 31; 
+        // no mixture switching needed, it only checks the Research Point requirement
+        if ((hasMilestone('hq', 5) && !inTrial()) || (inTrial() && researchDone("autoLab"))) {
+            for (let buyableId = 51; buyableId <= 53; buyableId++) {
+                let targetBuyable = layers.l.buyables[buyableId];
+                // capped, so a broken cost can never freeze the game
+                let bought = 0;
+                while (bought < 10000 && targetBuyable && targetBuyable.unlocked() && canPayRecipe(targetBuyable.cost(getBuyableAmount('l', buyableId)))) {
+                    targetBuyable.buy();
+                    bought++;
                 }
             }
         }
     },
     
-    // --- BASELINE INTERFACE LAYOUT ---
     tabFormat: [
         "blank",
         ["display-text", "<h2>The Espresso Laboratory</h2>"],
         "blank",
-        ["display-text", "Welcome to the Lab. Here you will convert massive ingredient reserves into Research Points to test new Coffee Recipes."],
+        ["display-text", "<span class='info-text'>Welcome to the Lab. Here you will convert massive ingredient reserves into Research Points to test new Coffee Recipes.</span>"],
         "blank",
         ["display-text", function() {
             return "🧪 Research Lab Vault: <h3 style='color: #9B59B6; display: inline;'>" + formatWhole(player.l.researchPoints) + " Research Points</h3>"
@@ -155,8 +143,7 @@ addLayer("l", {
                    "🥛 Milk Froth:  <h3 style='color: #3498DB; display: inline;'>" + format(milkPercent) + "%</h3> (" + formatWhole(mUnits) + " Units)"
         }],
         "blank",
-        ["display-text", "<h4>You need the exact ratio to buy upgrades</h4>"],
-        // --- RENDER CATEGORY BUTTON GROUPS ---
+        ["display-text", "<span class='info-text'>You need the exact ratio to buy upgrades</span>"],
         ["display-text", "<h4>Adjust Bean & Milk Density:</h4>"],  
         "blank",
         ["row", [
@@ -166,9 +153,7 @@ addLayer("l", {
         ]],
         "blank",
         ["display-text", function() {
-            // The header text only prints if at least one preset button is visible
-            let anyPreset = getBuyableAmount('l', 51).gt(0) || getBuyableAmount('l', 52).gt(0) || getBuyableAmount('l', 53).gt(0);
-            if (anyPreset || hasMilestone('hq', 1)) return "<b>Mixture Presets:</b>";
+            if (presetFound(51) || presetFound(52) || presetFound(53)) return "<b>Mixture Presets:</b>";
             return "";
         }],
         ["clickables", [3]],
@@ -244,7 +229,6 @@ addLayer("l", {
                 }
             },
         },
-        // MILK MIX ADJUSTMENT BUTTONS
         21: {
             title: "🫘 -",
             cost(x) { return new Decimal(0) },
@@ -331,7 +315,6 @@ addLayer("l", {
             },
         },
 
-        // RECIPE Upgrades
         51: {
             title: "Classic Macchiato",
             cost(x) {
@@ -343,7 +326,7 @@ addLayer("l", {
             
             display() { 
                 let amt = getBuyableAmount(this.layer, this.id);
-                return "Target Ratio: 63.64% Beans / 36.36% Milk.\n\n" +
+                return recipeRatioText(51, "63.64% Beans / 36.36% Milk", 7, 4) +
                        "Level: " + formatWhole(amt) + "\n" +
                        "Require: " + formatWhole(this.cost()) + " Research Points\n\n" +
                        "Currently: " + format(this.effect()) + "x Beans."
@@ -379,7 +362,7 @@ addLayer("l", {
             },
             display() { 
                 let amt = getBuyableAmount(this.layer, this.id);
-                return "Target Ratio: 37.04% Beans / 62.96% Milk.\n\n" +
+                return recipeRatioText(52, "37.04% Beans / 62.96% Milk", 10, 17) +
                        "Level: " + formatWhole(amt) + "\n" +
                        "Require: " + formatWhole(this.cost()) + " Research Points\n\n" +
                        "Currently: " + format(this.effect()) + "x Customers."
@@ -415,7 +398,7 @@ addLayer("l", {
             },
             display() { 
                 let amt = getBuyableAmount(this.layer, this.id);
-                return "Target Ratio: 15.94% Beans / 84.06% Milk.\n\n" +
+                return recipeRatioText(53, "15.94% Beans / 84.06% Milk", 11, 58) +
                        "Level: " + formatWhole(amt) + "\n" +
                        "Require: " + formatWhole(this.cost()) + " Research Points\n\n" +
                        "Currently: " + format(this.effect()) + "x Milk."
@@ -445,7 +428,7 @@ addLayer("l", {
         31: {
             title: "Preset 1",
             display() { return "63.64% - 36.36%" },
-            unlocked() { return getBuyableAmount('l', 51).gt(0) || hasMilestone('hq', 1)  },
+            unlocked() { return presetFound(51) },
             canClick() {
                 let currentAllocated = player.l.beanUnits.add(player.l.milkUnits);
                 let potentialPoints = player.l.researchPoints.add(currentAllocated);
@@ -467,9 +450,7 @@ addLayer("l", {
             style() {
                 if (this.unlocked() && this.canClick()) {
                     return {
-                        "background-color": "#9B59B6", 
-                        "color": "#000000", 
-                        "box-shadow": "0 0 15px #9B59B6, inset 0 0 10px rgba(255, 253, 255, 0.61)",
+                        "--button-color": "#9B59B6", // color and glow come from general-style.css
                         "width": "75px", "height": "65px", "min-height": "75px", "margin": "2px",
                     };
                 } 
@@ -478,7 +459,7 @@ addLayer("l", {
         32: {
             title: "Preset 2",
             display() { return "37.04% - 62.96%" },
-            unlocked() { return getBuyableAmount('l', 52).gt(0) || hasMilestone('hq', 1)  },
+            unlocked() { return presetFound(52) },
             canClick() { 
                 let currentAllocated = player.l.beanUnits.add(player.l.milkUnits);
                 let potentialPoints = player.l.researchPoints.add(currentAllocated);
@@ -498,9 +479,7 @@ addLayer("l", {
             style() {
                 if (this.unlocked() && this.canClick()) {
                     return {
-                        "background-color": "#9B59B6", 
-                        "color": "#000000", 
-                        "box-shadow": "0 0 15px #9B59B6, inset 0 0 10px rgba(255, 253, 255, 0.61)",
+                        "--button-color": "#9B59B6",
                         "width": "75px", "height": "65px", "min-height": "75px", "margin": "2px",
                     };
                 } 
@@ -509,7 +488,7 @@ addLayer("l", {
         33: {
             title: "Preset 3",
             display() { return "15.94% - 84.06%" },
-            unlocked() { return getBuyableAmount('l', 53).gt(0) || hasMilestone('hq', 1)  },
+            unlocked() { return presetFound(53) },
             canClick() { 
                 let currentAllocated = player.l.beanUnits.add(player.l.milkUnits);
                 let potentialPoints = player.l.researchPoints.add(currentAllocated);
@@ -529,9 +508,7 @@ addLayer("l", {
           style() {
                 if (this.unlocked() && this.canClick()) {
                     return {
-                        "background-color": "#9B59B6", 
-                        "color": "#000000", 
-                        "box-shadow": "0 0 15px #9B59B6, inset 0 0 10px rgba(255, 253, 255, 0.61)",
+                        "--button-color": "#9B59B6",
                         "width": "75px", "height": "65px", "min-height": "75px", "margin": "2px",
                     };
                 } 
@@ -543,11 +520,9 @@ addLayer("l", {
         "s" 
     ],
     tooltip() {
-        // Automatically reads and formats your lab point storage vault
         return formatWhole(player.l.researchPoints) + " Research Points";
     },
     
-    // Displays this clean indicator if the player hovers over it before earning Star #1
     tooltipLocked() {
         return "Espresso Lab (Unlock via Star Milestone 1)";
     },

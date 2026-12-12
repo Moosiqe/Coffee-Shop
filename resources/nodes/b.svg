@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <g transform="translate(50 50) scale(0.75) translate(-50 -50)">
+  <g stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- neck strap -->
+    <path d="M38 26 Q50 10 62 26" fill="none"/>
+    <!-- apron -->
+    <path d="M36 26 L64 26 L66 44 Q80 46 80 56 L74 88 Q50 93 26 88 L20 56 Q20 46 34 44 Z" fill="#2e8b57"/>
+    <!-- waist ties -->
+    <path d="M20 54 Q12 56 10 64 M80 54 Q88 56 90 64" fill="none"/>
+    <!-- pocket -->
+    <path d="M38 62 L62 62 L60 76 Q50 79 40 76 Z" fill="#3aa86a"/>
+  </g>
+  </g>
+</svg>
