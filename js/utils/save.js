@@ -196,6 +196,7 @@ function load() {
 	else {
 		player = Object.assign(getStartPlayer(), JSON.parse(decodeURIComponent(escape(atob(get)))));
 		fixSave();
+		fixInfinities(player);
 		loadOptions();
 	}
 
@@ -235,7 +236,19 @@ function setupModInfo() {
 
 }
 function fixNaNs() {
+	fixInfinities(player);
 	NaNcheck(player);
+}
+// Numbers that overflowed to Infinity turn into NaN later on, cap them at the biggest normal number instead
+function fixInfinities(data) {
+	for (let key in data) {
+		let value = data[key];
+		if (value === Infinity || value === -Infinity) data[key] = Math.sign(value) * Number.MAX_VALUE;
+		else if (value instanceof Decimal) {
+			if (value.mag === Infinity || value.mag === -Infinity) data[key] = new Decimal(value.sign < 0 ? -Number.MAX_VALUE : Number.MAX_VALUE);
+		}
+		else if (value && (Array.isArray(value) || value.constructor === Object)) fixInfinities(value);
+	}
 }
 function NaNcheck(data) {
 	for (item in data) {
@@ -262,18 +275,34 @@ function NaNcheck(data) {
 function exportSave() {
 	//if (NaNalert) return
 	let str = btoa(JSON.stringify(player));
-
-	const el = document.createElement("textarea");
-	el.value = str;
-	document.body.appendChild(el);
-	el.select();
-	el.setSelectionRange(0, 99999);
-	document.execCommand("copy");
-	document.body.removeChild(el);
+	let date = new Date().toISOString().slice(0, 10);
+	let link = document.createElement("a");
+	link.href = URL.createObjectURL(new Blob([str], { type: "text/plain" }));
+	link.download = "Coffee Shop Save " + date + ".txt";
+	document.body.appendChild(link);
+	link.click();
+	document.body.removeChild(link);
+	setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 function importSave(imported = undefined, forced = false) {
-	if (imported === undefined)
-		imported = prompt("Paste your save here");
+	if (imported === undefined) {
+		let input = document.createElement("input");
+		input.type = "file";
+		input.accept = ".txt,text/plain";
+		input.onchange = () => {
+			let file = input.files[0];
+			if (!file) return;
+			let reader = new FileReader();
+			reader.onload = () => importSave(reader.result, forced);
+			reader.readAsText(file);
+		};
+		input.click();
+		return;
+	}
+	if (imported === null) return;
+	// pasting on phones or from chat apps can add spaces, line breaks or quotes
+	imported = String(imported).replace(/[\s"'`]/g, "");
+	if (imported == "") return;
 	try {
 		tempPlr = Object.assign(getStartPlayer(), JSON.parse(atob(imported)));
 		if (tempPlr.versionType != getModID() && !forced && !confirm("This save appears to be for a different mod! Are you sure you want to import?")) // Wrong save (use "Forced" to force it to accept.)
@@ -286,6 +315,7 @@ function importSave(imported = undefined, forced = false) {
 		save();
 		window.location.reload();
 	} catch (e) {
+		alert("That save file couldn't be read. Make sure you picked a Coffee Shop save file.");
 		return;
 	}
 }

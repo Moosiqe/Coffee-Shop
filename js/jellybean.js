@@ -646,6 +646,14 @@ function getShelfSlots() {
     return Math.min(Math.floor(permits / PERMITS_PER_SHELF), MAX_SHELVES);
 }
 
+function canShelve(id) {
+    return FLAVORS[id].rare && !FLAVORS[id].special && flavorUnlocked(id) && player.jb.flavors[id].gt(0);
+}
+
+function shelfFlavors() {
+    return Object.keys(FLAVORS).filter(canShelve);
+}
+
 function onShelf(id) {
     return inTrial() && player.jb.shelf.includes(id);
 }
@@ -663,7 +671,7 @@ function shelfButton(id) {
         },
         canClick() { return onShelf(id) || player.jb.shelf.length < getShelfSlots() },
         onClick() { toggleShelf(id) },
-        unlocked() { return inTrial() && FLAVORS[id].rare && !FLAVORS[id].special && flavorUnlocked(id) && player.jb.flavors[id].gt(0) },
+        unlocked() { return inTrial() && canShelve(id) },
         style() {
             return { "width": "100px", "min-height": "50px", "font-size": "11px", "margin": "3px",
                      "--button-color": onShelf(id) ? "#77bf5f" : "#6e6e6e" };
@@ -700,10 +708,10 @@ function writtenChance(id) {
 
 // Flavor Luck multiplies the chance of rare Flavors only (the ones with rare: true)
 function getFlavorLuck() {
-    if (bulkToggleOn("bulkBeans")) return 1;
     let luck = 1;
     if (hasUpgrade('jb', 21)) luck *= 2;
     if (hasMilestone('jb', 5)) luck *= 1.5;
+    if (researchDone("bulkBeans") && !bulkToggleOn("bulkBeans")) luck *= BULK_LUCK_MULT;
     return luck;
 }
 
@@ -1199,6 +1207,7 @@ function getJellyBeanBreakdown() {
     // so every part keeps the best it reached this trial and the total never goes down
     if (inTrial()) {
         parts.forEach((part, i) => {
+            if (!part.amount.eq(part.amount)) part.amount = new Decimal(0); // NaN keeps the peak instead
             part.amount = part.amount.max(player.jb.trialPeaks[i] || 0);
             player.jb.trialPeaks[i] = part.amount.toNumber();
         });
@@ -1321,13 +1330,19 @@ const TRIAL_START_DELAY = 500;
 let trialStarting = false;
 
 function queueStartTrial() {
-    if (trialStarting || inTrial()) return;
+    if (trialStarting || inTrial() || trialCooldownLeft() > 0) return;
     trialStarting = true;
     setTimeout(() => { trialStarting = false; startTrial(); }, TRIAL_START_DELAY);
 }
 
+// after a trial the Start button waits a few seconds, so a fast extra click doesn't start a new one
+const TRIAL_COOLDOWN = 5000;
+let trialCooldownUntil = 0;
+function trialCooldownLeft() { return Math.max(trialCooldownUntil - Date.now(), 0) / 1000 }
+
 function endTrial() {
     if (!inTrial()) return;
+    trialCooldownUntil = Date.now() + TRIAL_COOLDOWN;
 
     let data = getJellyBeanBreakdown();
     let gain = data.total;
@@ -1475,6 +1490,8 @@ addLayer("jb", {
 
     update(diff) {
         for (let id in FLAVORS) if (!player.jb.found[id] && (player.jb.flavors[id].gt(0) || player.jb.golden[id])) player.jb.found[id] = true;
+        // all shelves unlocked: every Flavor that fits goes on a shelf by itself
+        if (getShelfSlots() >= MAX_SHELVES) for (let id of shelfFlavors()) if (!onShelf(id)) player.jb.shelf = player.jb.shelf.concat([id]);
         // one time: move the levels over after Thinking Cap (11) and Lab Coffee (12) switched ids
         // one time: forge points became 2,500,000x smaller
         if (!player.jb.forgeDivided) {
@@ -1525,10 +1542,11 @@ addLayer("jb", {
                     return "Leave now and collect " + formatWhole(getJellyBeanBreakdown().total) + " Jelly Beans.<br>" +
                            formatTrialTime(getTrialLength() - player.jb.trialTime) + " left";
                 }
+                if (trialCooldownLeft() > 0) return "You can start again in " + Math.ceil(trialCooldownLeft()) + "s";
                 return "Start over from nothing for " + formatTrialTime(getTrialLength()) + ".<br>" +
                        "Your progress is saved and comes back after.";
             },
-            canClick() { return !trialLocked() },
+            canClick() { return !trialLocked() && (inTrial() || trialCooldownLeft() <= 0) },
             onClick() {
                 if (inTrial()) {
                     if (trialLocked()) return;
@@ -1629,8 +1647,7 @@ addLayer("jb", {
                     return "<span class='info-text'>" + text + "</span>";
                 }],
                 ["display-text", function() {
-                    // shows once something boosts Flavor Luck (stays at x1 while Bulk Beans is on)
-                    if (getFlavorLuck() <= 1 && !bulkToggleOn("bulkBeans")) return "";
+                    if (getFlavorLuck() <= 1) return "";
                     return "<div style='margin-top: 6px;'></div>Luck: <b style='color: #2ECC71;'>x" + format(getFlavorLuck(), 2) + "</b>";
                 }],
                 "blank",

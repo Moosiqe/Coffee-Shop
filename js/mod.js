@@ -14,12 +14,25 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.3",
+	num: "0.31",
 	name: "Jelly Bean",
 }
 
 // newest first. info: the important part, always shown. more: behind the ? button
 let changelog = [
+	{
+		version: "v0.31", name: "Bug fixes + QoL Update",
+		info: "- Bug fixes and quality of life",
+		more: "<b>Balance</b><br>- Bulk Beans keeps your Flavor Luck, and Flavor Luck mode gives x2 on top<br><br>" +
+			"<b>Fixes & QoL</b><br>" +
+			"- With all 3 shelves, Flavors go on the shelves by themselves<br>" +
+			"- Saves are now exported and imported as a file<br>" +
+			"- 5s cooldown before starting a new trial<br>" +
+			"- Less lag on mobile<br>" +
+			"- Buyables shrink to fit small screens<br>" +
+			"- Fixed a NaN error after very long trials<br>" +
+			"- and other smaller fixes",
+	},
 	{
 		version: "v0.3", name: "Jelly Bean Update",
 		info: "- 4 new layers<br>- 42 new Achievements",

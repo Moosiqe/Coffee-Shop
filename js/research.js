@@ -1,3 +1,5 @@
+const BULK_LUCK_MULT = 2;
+
 // Invisible spot right of Jelly Beans, so Jelly Beans stays in the middle when Research shows,
 // until Gears takes that spot
 addNode("rGhost", {
@@ -233,11 +235,11 @@ const RESEARCHES = {
     },
     bulkBeans: {
         name: "Bulk Beans",
-        get desc() { return "Switch between x" + getBulkMult() + " Jelly Beans and Flavor Luck" },
+        get desc() { return "Switch between x" + getBulkMult() + " Jelly Beans and x" + BULK_LUCK_MULT + " Flavor Luck" },
         toggle: true,
         unlocked() { return researchDone("autoExtract") },
         onText() { return "x" + getBulkMult() + " Jelly Beans" },
-        offText: "Flavor Luck",
+        offText: "x" + BULK_LUCK_MULT + " Flavor Luck",
         onColor: ["#ff6ec7", "#c94f9c"],  // pink = Jelly Beans
         offColor: ["#77bf5f", "#5a9a46"], // green = Flavor Luck
         cost(lvl) { return new Decimal(1000) },
