@@ -61,11 +61,11 @@ function trialLocked() {
     return inTrial() && player.jb.trialTime < TRIAL_LOCK;
 }
 
-const MAX_TRIAL_LENGTH = 5400; // 1:30h
-const MINT_MAX = 5250; // Mint stops here, golden or not: with max Overtime and Longer Trials the base is then 1:30h
+const MAX_TRIAL_LENGTH = 1800; // 30 min, longer trials let Milk and Customers run away
+const MINT_MAX = 1650; // Mint stops here, golden or not: with max Overtime and Longer Trials the base is then 30 min
 function getTrialLength() {
     let length = getBaseTrialLength();
-    if (bulkToggleOn("fastForward")) length /= 1.5;
+    if (bulkToggleOn("fastForward")) return Math.min(length / 2, MAX_TRIAL_LENGTH / 2);
     return Math.min(length, MAX_TRIAL_LENGTH);
 }
 
@@ -841,7 +841,7 @@ const HYPE_LENGTH = 10;             // real seconds
 
 function getHypeChance() {
     // No new Hype can start while one is running, so it never stacks
-    let chance = HYPE_BASE_CHANCE + player.p.customers.add(1).log10().toNumber() * HYPE_CHANCE_PER_OOM;
+    let chance = HYPE_BASE_CHANCE + boostCustomers().add(1).log10().toNumber() * HYPE_CHANCE_PER_OOM;
     chance = Math.min(chance, HYPE_MAX_CHANCE);
     return chance + perkEffect("wordOfMouth"); // Word of Mouth perk, +0.5% each (on top of the cap, chance is in %)
 }

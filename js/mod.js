@@ -14,12 +14,22 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.31",
+	num: "0.32",
 	name: "Jelly Bean",
 }
 
 // newest first. info: the important part, always shown. more: behind the ? button
 let changelog = [
+	{
+		version: "v0.32", name: "Bug fixes + Rebalance",
+		info: "- Bug fixes and rebalancing",
+		more: "<b>Balance</b><br>- Rebalanced late game Milk and Customers<br>- Trials last up to 30 minutes, 15 with Fast Forward<br>- Rebalanced some late game upgrades and buyables<br><br>" +
+			"<b>Fixes</b><br>" +
+			"- Fixed NaN and game complete screens after long trials<br>" +
+			"- Fixed the game freezing late in trials<br>" +
+			"- Mobile scaling is off for now<br>" +
+			"- and other smaller fixes",
+	},
 	{
 		version: "v0.31", name: "Bug fixes + QoL Update",
 		info: "- Bug fixes and quality of life",

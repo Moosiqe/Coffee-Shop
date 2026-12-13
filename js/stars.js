@@ -99,7 +99,7 @@ addLayer("s", {
         if (currentStars.eq(2)) return new Decimal(inTrial() ? "1e550" : "1e333"); 
         if (currentStars.eq(3)) return new Decimal(inTrial() ? "1e900" : "1e650");
         if (currentStars.eq(4)) return new Decimal(inTrial() ? "1e2890" : "1e1600");
-        if (currentStars.eq(5) && hasMilestone('dev', 9)) return new Decimal(inTrial() ? "1e5785" : "1e5036");
+        if (currentStars.eq(5) && hasMilestone('dev', 9)) return new Decimal(inTrial() ? "1e5705" : "1e5036");
 
         return new Decimal(Infinity);
     },

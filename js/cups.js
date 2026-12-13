@@ -21,6 +21,12 @@ function showBrewingTab() {
     if (player.subtabs && player.subtabs.c) player.subtabs.c.mainTabs = "Brewing";
 }
 
+// Milk and Customers keep growing, but what they boost is harshly softcapped past these
+function boostMilk() { return softcap(player.c.milk, new Decimal("1e100000"), new Decimal(0.1)) }
+function boostCustomers() { return softcap(player.p.customers, new Decimal("1e50000"), new Decimal(0.1)) }
+
+const C73_SOFTCAP2 = new Decimal("1e6900"); // "No milk = no Coffee?" 2nd softcap
+
 function getMilkGain() {
     let milkGain = player.points.add(1).pow(0.125)
 
@@ -120,6 +126,9 @@ addLayer("c", {
     },
     
     update(diff) {
+        // a broken value (NaN) starts over instead of breaking the save
+        if (!player.points.eq(player.points) || player.points.mag === Infinity) player.points = new Decimal(10);
+        if (!player.c.points.eq(player.c.points)) player.c.points = new Decimal(0);
         // Milk Steamers can be given without being bought (kept upgrades in trials), which skips onPurchase
         if (hasUpgrade('c', 24)) player.c.milkTabUnlocked = true;
         if (player.c.milkTabUnlocked) {
@@ -380,7 +389,7 @@ addLayer("c", {
             cost: new Decimal(70),
             unlocked() { return hasUpgrade('c', 31) },
             effect() { 
-                return player.p.customers.add(1).pow(0.08); 
+                return boostCustomers().add(1).pow(0.08); 
             },
             effectDisplay() { return format(this.effect()) + "x" },
             style() { return getUpgradeStyle(this) }
@@ -497,7 +506,7 @@ addLayer("c", {
             description: "Milk multiplies Beans.",
             cost: new Decimal(250),
             effect() {
-                let baseEffect = player.c.milk.add(1).pow(0.35);
+                let baseEffect = boostMilk().add(1).pow(0.35);
                 if (baseEffect.gt("1e100")) {
                     let excess = baseEffect.div("1e100");
                     baseEffect = new Decimal("1e100").times(excess.pow(0.1));
@@ -505,7 +514,7 @@ addLayer("c", {
                 return baseEffect;
             },
             effectDisplay() { 
-                let rawEffect = player.c.milk.add(1).pow(0.35);
+                let rawEffect = boostMilk().add(1).pow(0.35);
                 
                 if (rawEffect.gt("1e100")) {
                     return "<span style='color: #cd0b0b; font-weight: bold;'>" + format(this.effect()) + "x (softcapped)</span>";
@@ -524,7 +533,7 @@ addLayer("c", {
             description: "Milk multiplies Customers.",
             cost: new Decimal(2e4),
             effect() {
-                return player[this.layer].milk.add(1).pow(0.18);
+                return boostMilk().add(1).pow(0.18);
             },
             effectDisplay() { 
                 return format(upgradeEffect(this.layer, this.id)) + "x" 
@@ -541,7 +550,7 @@ addLayer("c", {
             description: "Milk multiplies the effectiveness of Barista Efficiency.",
             cost: new Decimal(2.5e5),
             effect() {
-                return player[this.layer].milk.add(1).pow(0.025);
+                return boostMilk().add(1).pow(0.025);
             },
             effectDisplay() { 
                 return format(upgradeEffect(this.layer, this.id)) + "x" 
@@ -558,7 +567,7 @@ addLayer("c", {
             description: "Customers multiply Milk.",
             cost: new Decimal(5e6),
             effect() {
-                 return player.p.customers.add(1).pow(0.22);
+                 return boostCustomers().add(1).pow(0.22);
             },
             effectDisplay() { 
                 return format(upgradeEffect(this.layer, this.id)) + "x" 
@@ -575,7 +584,7 @@ addLayer("c", {
             description: "Milk multiplies Customers.",
             cost: new Decimal(2e9),
             effect() {
-                return player[this.layer].milk.add(1).pow(0.2);
+                return boostMilk().add(1).pow(0.2);
             },
             effectDisplay() { 
                 return format(upgradeEffect(this.layer, this.id)) + "x" 
@@ -609,7 +618,7 @@ addLayer("c", {
             cost: new Decimal("1e32"), 
             
             effect() {
-                let baseMilkGen = player[this.layer].milk.add(1).pow(0.09);
+                let baseMilkGen = boostMilk().add(1).pow(0.09);
                 return baseMilkGen.add(1).log10().times(0.5).add(1);
             },
             effectDisplay() { return format(this.effect()) + "x" },
@@ -626,7 +635,7 @@ addLayer("c", {
             cost: new Decimal("1e36"), 
             
             effect() {
-                let baseMilkGen = player[this.layer].milk.add(1).pow(0.64);
+                let baseMilkGen = boostMilk().add(1).pow(0.64);
                 return baseMilkGen.add(1).log10().times(0.55).add(1);
             },
             effectDisplay() { return format(this.effect()) + "x" },
@@ -642,7 +651,7 @@ addLayer("c", {
             description: "Milk multiplies Beans.",
             cost: new Decimal("1e38"),
             effect() {
-                return player[this.layer].milk.add(1.25).pow(0.055);
+                return boostMilk().add(1.25).pow(0.055);
             },
             effectDisplay() { 
                 return format(upgradeEffect(this.layer, this.id)) + "x" 
@@ -662,7 +671,7 @@ addLayer("c", {
                 return hasUpgrade('c', 54);
             },
             effect() {
-                let milkExponentSteps = player[this.layer].milk.add(1).log10();
+                let milkExponentSteps = boostMilk().add(1).log10();
                 let baseEffect = new Decimal(1.055).pow(milkExponentSteps);
                 
                 if (hasUpgrade('c', 74)) {
@@ -685,7 +694,7 @@ addLayer("c", {
             cost: new Decimal("1e247"), 
             
             effect() {
-                let baseMilkGen = player[this.layer].milk.add(1).pow(0.45);
+                let baseMilkGen = boostMilk().add(1).pow(0.45);
                 return baseMilkGen.add(1).log10().times(0.5).add(1);
             },
             effectDisplay() { return format(this.effect()) + "x" },
@@ -705,7 +714,7 @@ addLayer("c", {
             currencyLayer: "c",
             unlocked() { return hasUpgrade('c', 71) }, 
             effect() {
-                let milk = player.c.milk || new Decimal(0);
+                let milk = boostMilk();
                 let milkLog = milk.add(1).log10();
 
                 return new Decimal(1.05).pow(milkLog);
@@ -726,11 +735,17 @@ addLayer("c", {
                 let baseEffect = new Decimal(1.25).pow(cups.add(1).pow(0.27));
 
                 // heavy softcap, it grows really fast with Coffee Cups
-                return softcap(baseEffect, new Decimal("1e200"), new Decimal(0.05));
+                let effect = softcap(baseEffect, new Decimal("1e200"), new Decimal(0.05));
+                // very harsh softcap on the exponent, so boosting Coffee Cups can't make Milk explode
+                if (effect.gte(C73_SOFTCAP2)) effect = Decimal.pow(10, effect.log10().div(C73_SOFTCAP2.log10()).pow(0.1).times(C73_SOFTCAP2.log10()));
+                return effect;
             },
             effectDisplay() {
                 let currentEffect = this.effect();
 
+                if (currentEffect.gte(C73_SOFTCAP2)) {
+                    return "<span style='color: #e67e22; font-weight: bold;'>" + format(currentEffect) + "x (softcapped^2)</span>";
+                }
                 if (currentEffect.gte("1e200")) {
                     return "<span style='color: #cd0b0b; font-weight: bold;'>" + format(currentEffect) + "x (softcapped)</span>";
                 }
@@ -747,7 +762,7 @@ addLayer("c", {
             currencyLayer: "c",
             unlocked() { return hasUpgrade('c', 73) },
             effect() {
-                let milk = player.c.milk;
+                let milk = boostMilk();
                 
                 return new Decimal(1.05).pow(milk.add(1).log10().div(1.5));
             },
@@ -763,7 +778,7 @@ addLayer("c", {
             currencyLayer: "c",
             unlocked() { return hasUpgrade('c', 74) },
             effect() {
-                let milk = player.c.milk;
+                let milk = boostMilk();
                 let milkLog10 = milk.add(1).log10().log10();
 
                 return new Decimal(10.3).pow(milkLog10);

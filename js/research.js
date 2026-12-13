@@ -76,10 +76,10 @@ const RESEARCHES = {
     },
     fastForward: {
         name: "Fast Forward",
-        desc: "Switch on for /1.5 trial length for x1.5 trial speed",
+        desc: "Switch on for /2 trial length for x1.5 trial speed",
         unlocked() { return researchDone("longerTrial") },
         toggle: true,
-        onText() { let b = getBaseTrialLength(); return "Active (-" + Math.round(Math.min(b, MAX_TRIAL_LENGTH) - Math.min(b / 1.5, MAX_TRIAL_LENGTH)) + "s)" },
+        onText() { let b = getBaseTrialLength(); return "Active (-" + Math.round(Math.min(b, MAX_TRIAL_LENGTH) - Math.min(b / 2, MAX_TRIAL_LENGTH / 2)) + "s)" },
         offText: "Inactive",
         noNow: true,
         onColor: ["#e8734a", "#b8562f"],

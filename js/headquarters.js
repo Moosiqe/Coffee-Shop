@@ -228,10 +228,12 @@ addLayer("hq", {
     },
 
     update(diff) {
-        if (getBuyableAmount('hq', 11).gt(50)) setBuyableAmount('hq', 11, new Decimal(50)); // Friction Reduction cap (older saves)
-        if (player.g.bestOpt && player.g.bestOpt[11] > 50) player.g.bestOpt[11] = 50;
+        if (getBuyableAmount('hq', 11).gt(23)) setBuyableAmount('hq', 11, new Decimal(23)); // Friction Reduction cap (older saves)
+        if (player.g.bestOpt && player.g.bestOpt[11] > 23) player.g.bestOpt[11] = 23;
         if (getBuyableAmount('hq', 12).gt(50)) setBuyableAmount('hq', 12, new Decimal(0)); // Dairy Expansion was uncapped and broke Milk, those saves buy it again
         if (player.g.bestOpt && player.g.bestOpt[12] > 50) player.g.bestOpt[12] = 0;
+        if (getBuyableAmount('hq', 12).gt(23)) setBuyableAmount('hq', 12, new Decimal(23));
+        if (player.g.bestOpt && player.g.bestOpt[12] > 23) player.g.bestOpt[12] = 23;
         // saves broken by the uncapped Dairy Expansion: Milk starts over instead of staying NaN or Infinity
         if (!player.c.milk.eq(player.c.milk) || player.c.milk.mag === Infinity) player.c.milk = new Decimal(0);
         if (!player.hq.unlocked) return;
@@ -632,7 +634,7 @@ addLayer("hq", {
 
         11: {
             title: "Friction Reduction",
-            purchaseLimit: new Decimal(50), // it's a power on Beans, so it stops at 50 levels
+            purchaseLimit: new Decimal(23), // a power on Beans, stops at ^1.25
             cost(x) {
                 let level = x || getBuyableAmount(this.layer, this.id);
                 let baseScaling = new Decimal(1.1).pow(level);
@@ -648,13 +650,13 @@ addLayer("hq", {
                 setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1));
             },
             effect(x) {
-                return new Decimal(1.01).pow(x);
+                return new Decimal(1.01).pow(x).min(1.25);
             },
             display() { 
                 let lvl = getBuyableAmount(this.layer, this.id);
                 return "Exponentially boost Beans.\n\n" +
                        "Level: " + formatWhole(lvl) + "\n" +
-                       "Cost: " + format(this.cost()) + " Rating\n\n" +
+                       (lvl.gte(23) ? "Fully Optimized" : "Cost: " + format(this.cost()) + " Rating") + "\n\n" +
                        "Effect: ^" + format(buyableEffect(this.layer, this.id))
             },
             unlocked() {
@@ -672,7 +674,7 @@ addLayer("hq", {
         },
         12: {
             title: "Dairy Expansion",
-            purchaseLimit: new Decimal(50), // a power on Milk, more levels grow it out of control
+            purchaseLimit: new Decimal(23), // a power on Milk, stops at ^1.25
             cost(x) { 
                 let level = x || getBuyableAmount(this.layer, this.id);
                 let baseScaling = new Decimal(1.1).pow(level);
@@ -686,13 +688,13 @@ addLayer("hq", {
                 setBuyableAmount(this.layer, this.id, getBuyableAmount(this.layer, this.id).add(1));
             },
             effect(x) {
-                return new Decimal(1.01).pow(x);
+                return new Decimal(1.01).pow(x).min(1.25);
             },
             display() { 
                 let lvl = getBuyableAmount(this.layer, this.id);
                 return "Exponentially boost Milk.\n\n" +
                        "Level: " + formatWhole(lvl) + "\n" +
-                       "Cost: " + format(this.cost()) + " Rating\n\n" +
+                       (lvl.gte(23) ? "Fully Optimized" : "Cost: " + format(this.cost()) + " Rating") + "\n\n" +
                        "Effect: ^" + format(buyableEffect(this.layer, this.id), 2);
             },
             unlocked() {

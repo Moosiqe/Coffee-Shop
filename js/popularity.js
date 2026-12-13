@@ -29,7 +29,7 @@ function getCustomerGain() {
 function getVipGain() {
     if (!hasMilestone('p', 1)) return new Decimal(0)
 
-    let vipGain = player.p.customers.add(1).pow(0.09).div(1e6)
+    let vipGain = boostCustomers().add(1).pow(0.09).div(1e6)
 
     if (hasUpgrade('c', 52)) vipGain = vipGain.times(upgradeEffect('c', 52))
     if (hasUpgrade('c', 53)) vipGain = vipGain.times(upgradeEffect('c', 53))
@@ -78,6 +78,8 @@ addLayer("p", {
     },
 
     update(diff) {
+        if (!player.p.customers.eq(player.p.customers) || player.p.customers.mag === Infinity) player.p.customers = new Decimal(0);
+        if (!player.p.vipCustomers.eq(player.p.vipCustomers) || player.p.vipCustomers.mag === Infinity) player.p.vipCustomers = new Decimal(0);
         if (player.p.unlocked) {
             // VIPs are based on the customers you had at the start of this tick
             player.p.vipCustomers = player.p.vipCustomers.add(getVipGain().times(diff));
@@ -162,7 +164,7 @@ addLayer("p", {
             description: "Customers multiply Beans.",
             cost: new Decimal(15),
             effect() {
-                let baseEffect = player[this.layer].customers.add(1).pow(0.21);
+                let baseEffect = boostCustomers().add(1).pow(0.21);
                 // 5k Data milestone weakens the softcap
                 let power = hasMilestone('dev', 1) ? 0.45 : 0.05;
                 return softcap(baseEffect, new Decimal("1e50"), new Decimal(power));
@@ -219,7 +221,7 @@ addLayer("p", {
             description: "Customers boost Milk",
             cost: new Decimal(1.5e5),
             effect() {
-                return player[this.layer].customers.add(1).pow(0.13);
+                return boostCustomers().add(1).pow(0.13);
             },
             effectDisplay() { 
                 return format(upgradeEffect(this.layer, this.id)) + "x" 
@@ -236,7 +238,7 @@ addLayer("p", {
             description: "Customers like BEANSS so much now, they boost beans.",
             cost: new Decimal(1e10),
             effect() {
-                let baseEffect = player[this.layer].customers.add(1).pow(0.32);
+                let baseEffect = boostCustomers().add(1).pow(0.32);
                 // 5k Data milestone weakens the softcap
                 let power = hasMilestone('dev', 1) ? 0.40 : 0.05;
                 return softcap(baseEffect, new Decimal("1e100"), new Decimal(power));
@@ -397,7 +399,7 @@ addLayer("p", {
             currencyLayer: "p", 
             unlocked() { return hasUpgrade('p', 32) }, 
             effect() {
-                let customers = player.p.customers || new Decimal(0);
+                let customers = boostCustomers();
                 let customerLog = customers.add(1).log10();
                 return new Decimal(1.15).pow(customerLog);
             },
@@ -413,7 +415,7 @@ addLayer("p", {
             currencyLayer: "p",
             unlocked() { return hasUpgrade('p', 33) },
             effect() {
-                let customers = player.p.customers || new Decimal(0);
+                let customers = boostCustomers();
                 let customerLog = customers.add(1).log10();
                 
                 return new Decimal(1.09).pow(customerLog.div(1.5));
@@ -430,7 +432,7 @@ addLayer("p", {
             currencyLayer: "p",
             unlocked() { return hasUpgrade('p', 34) },
             effect() {
-                let customers = player.p.customers;
+                let customers = boostCustomers();
                 let customerLog10 = customers.add(1).log10().log10();
 
                 return new Decimal(11).pow(customerLog10);
