@@ -68,13 +68,13 @@ addLayer("p", {
         return new Decimal(1)
     },
     canBuyMax() { 
-        return hasMilestone('s', 0); 
+        return hasMilestone('s', 0) || hasMassUpg(11); 
     },
     autoPrestige() {
-        return hasMilestone('s', 3); 
+        return hasMilestone('s', 3) || hasMassUpg(11); 
     },
     resetsNothing() {
-        return hasMilestone('s', 3);
+        return hasMilestone('s', 3) || hasMassUpg(11);
     },
 
     update(diff) {

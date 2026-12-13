@@ -94,14 +94,14 @@ addLayer("l", {
         if (!player.presetsFound) player.presetsFound = {};
         for (let id of [51, 52, 53]) if (getBuyableAmount('l', id).gt(0)) player.presetsFound[id] = true;
         // Auto-extract Research Data, up to 25 levels per second (at least 1 per tick)
-        if (hasMilestone('s', 3) || (inTrial() && researchDone("autoExtract"))) {
+        if (hasMilestone('s', 3) || hasMassUpg(11) || (inTrial() && researchDone("autoExtract"))) {
             // trial speed also speeds it up outside trials (in trials diff is already sped up)
             let maxLevelsThisFrame = Math.max(1, Math.floor(25 * diff * (inTrial() ? 1 : getTrialSpeed())));
             autoExtract(11, maxLevelsThisFrame);
             autoExtract(12, maxLevelsThisFrame);
         }
         // no mixture switching needed, it only checks the Research Point requirement
-        if ((hasMilestone('hq', 5) && !inTrial()) || (inTrial() && researchDone("autoLab"))) {
+        if ((hasMilestone('hq', 5) && !inTrial()) || hasMassUpg(11) || (inTrial() && researchDone("autoLab"))) {
             for (let buyableId = 51; buyableId <= 53; buyableId++) {
                 let targetBuyable = layers.l.buyables[buyableId];
                 // capped, so a broken cost can never freeze the game

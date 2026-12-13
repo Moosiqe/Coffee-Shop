@@ -20,7 +20,7 @@ function inTrial() {
 function getTrialSpeed() {
     return 2 * flavorEffect("lemon").toNumber() * (1 + perkEffect("rushHour")) *
         (1 + researchLevel("trialSpeed") * 0.01) *
-        (bulkToggleOn("fastForward") ? 1.5 : 1);
+        (bulkToggleOn("fastForward") ? 1.5 : 1) * cycleTrialSpeed();
 }
 
 var trialSpeedInfoOpen = false;
@@ -53,7 +53,7 @@ function trialSpeedInfoBox(top = "28px") {
 
 function perSecond(amount) {
     amount = new Decimal(amount);
-    return inTrial() ? amount.times(getTrialSpeed()) : amount;
+    return amount.times((inTrial() ? getTrialSpeed() : 1) * getGameSpeed());
 }
 
 const TRIAL_LOCK = 30;
@@ -1508,20 +1508,20 @@ addLayer("jb", {
         if (!player.jb.unlocked &&(player.s.points.gte(6) || player.dev.sixthStar)) player.jb.unlocked = true;
         if (!inTrial()) return;
 
-        // diff is already sped up by the trial speed, the timer runs on real time
-        player.jb.trialTime += diff / getTrialSpeed();
+        // diff is sped up by trial and game speed, these run on real time
+        player.jb.trialTime += realDiff;
         player.jb.trialBestBeans = player.jb.trialBestBeans.max(player.points);
         giveKeptItems();
         player.jb.bestPermits = Math.max(player.jb.bestPermits, player.w.points.toNumber());
-        player.jb.heat = Math.max(player.jb.heat - getCoolingSpeed() * diff / getTrialSpeed(), 0); // cools on real time
+        player.jb.heat = Math.max(player.jb.heat - getCoolingSpeed() * realDiff, 0); // cools on real time
         if (isNaN(player.jb.heat)) player.jb.heat = 0;
         if (isNaN(player.jb.energy)) player.jb.energy = getMaxEnergy();
-        updateHype(diff / getTrialSpeed());
-        updateOrders(diff / getTrialSpeed());
+        updateHype(realDiff);
+        updateOrders(realDiff);
         updatePerks();
         // Baristas only get tired while a customer is waiting for their order
         if (player.b.points.gt(0) && player.jb.order >= 0) {
-            let energyChange = -getTiredSpeed() * diff / getTrialSpeed(); // real time, only orders give energy back
+            let energyChange = -getTiredSpeed() * realDiff; // real time, only orders give energy back
             player.jb.energy = Math.min(Math.max(player.jb.energy + energyChange, 0), getMaxEnergy());
         }
         getJellyBeanBreakdown();

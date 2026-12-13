@@ -71,9 +71,10 @@ addLayer("c", {
     },
     
     canBuyMax() { 
-        let hasUnlockMilestone = hasMilestone('s', 0) || hasMilestone('p', 0);
+        let hasUnlockMilestone = hasMilestone('s', 0) || hasMilestone('p', 0) || hasMassUpg(11);
         return hasUnlockMilestone; 
     },
+    autoPrestige() { return hasMassUpg(11) }, // Morning Routine: collects Coffee Cups for you
     passiveGeneration() {
          if (hasMilestone('s', 2)) {
             let basePassive = new Decimal(10);
@@ -115,7 +116,7 @@ addLayer("c", {
         return player.points.gte(getNextAt("c"));
     },
     resetsNothing() { 
-        return hasMilestone('s', 0); 
+        return hasMilestone('s', 0) || hasMassUpg(11); 
     },
     
     update(diff) {

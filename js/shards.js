@@ -80,22 +80,34 @@ function portalView() {
         "<button class='upg can' style='min-height: 0; width: auto; padding: 6px 18px; font-size: 14px; color: #000; background-color: #c9b8ff !important; box-shadow: 0 0 15px #c9b8ff !important;' onpointerdown='enterPortal()'>Enter the portal</button>";
 }
 
-// Chapter 2 isn't there yet: the screen goes black, says so, then fades back
+// The screen goes black, Chapter 2 starts behind it, then fades back on the Chapter 2 tab.
+// While Chapter 2 isn't released it only says it's coming.
 let portalEntering = false;
 function enterPortal() {
-    if (portalEntering) return;
+    if (portalEntering || !portalOpen()) return;
     portalEntering = true;
-    if (portalOpen()) player.sh.enteredPortal = true; // last Chapter 1 achievement, not from the preview
+    player.sh.enteredPortal = true;
+    let first = !cycleUnlocked();
     let screen = document.createElement("div");
     screen.style.cssText = "position: fixed; inset: 0; z-index: 100000; background: #000; opacity: 0; transition: opacity 1s; " +
         "display: flex; align-items: center; justify-content: center; color: #c9b8ff; font-size: 32px; text-shadow: 0 0 12px #c9b8ff;";
-    // the v0.4 line sits in the exact middle, "Coming Soon..." just above it
     let title = document.createElement("div");
     title.style.cssText = "position: absolute; left: 0; right: 0; top: calc(50% - 75px); font-size: 24px;";
-    title.textContent = "Coming Soon...";
     let text = document.createElement("div");
     text.style.cssText = "opacity: 0; transition: opacity 1s; font-size: 48px; color: #ffffff;";
-    text.textContent = "Chapter 2 arrives in v0.4";
+    if (!CHAPTER2_RELEASED) {
+        title.textContent = "Coming Soon...";
+        text.textContent = "Chapter 2 arrives in v0.4";
+    } else {
+        title.textContent = first ? "Chapter 2" : "";
+        text.textContent = "Cycle";
+        setTimeout(() => {
+            player.cy.unlocked = true;
+            doCycle(first);
+            showTab("none");
+            showNavTab("cycle-tab");
+        }, 1500);
+    }
     screen.appendChild(title);
     screen.appendChild(text);
     document.body.appendChild(screen);

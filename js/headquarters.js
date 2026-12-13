@@ -89,9 +89,9 @@ addLayer("hq", {
     baseAmount() { return player.points }, 
     type: "static",
     // 25 Gearshifts: Employees come by themselves, without a reset
-    canBuyMax() { return player.g.shifts >= 25 },
-    autoPrestige() { return player.g.shifts >= 25 },
-    resetsNothing() { return player.g.shifts >= 25 },
+    canBuyMax() { return player.g.shifts >= 25 || hasMassUpg(13) },
+    autoPrestige() { return player.g.shifts >= 25 || hasMassUpg(13) },
+    resetsNothing() { return player.g.shifts >= 25 || hasMassUpg(13) },
     hotkeys: [
         {key: "h", description: "H: Reset for Employees", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
     ],
@@ -230,6 +230,10 @@ addLayer("hq", {
     update(diff) {
         if (getBuyableAmount('hq', 11).gt(50)) setBuyableAmount('hq', 11, new Decimal(50)); // Friction Reduction cap (older saves)
         if (player.g.bestOpt && player.g.bestOpt[11] > 50) player.g.bestOpt[11] = 50;
+        if (getBuyableAmount('hq', 12).gt(50)) setBuyableAmount('hq', 12, new Decimal(0)); // Dairy Expansion was uncapped and broke Milk, those saves buy it again
+        if (player.g.bestOpt && player.g.bestOpt[12] > 50) player.g.bestOpt[12] = 0;
+        // saves broken by the uncapped Dairy Expansion: Milk starts over instead of staying NaN or Infinity
+        if (!player.c.milk.eq(player.c.milk) || player.c.milk.mag === Infinity) player.c.milk = new Decimal(0);
         if (!player.hq.unlocked) return;
         let maxTime = new Decimal(layers.hq.timerMax()).toNumber();
 
@@ -668,6 +672,7 @@ addLayer("hq", {
         },
         12: {
             title: "Dairy Expansion",
+            purchaseLimit: new Decimal(50), // a power on Milk, more levels grow it out of control
             cost(x) { 
                 let level = x || getBuyableAmount(this.layer, this.id);
                 let baseScaling = new Decimal(1.1).pow(level);

@@ -26,18 +26,18 @@ addLayer("b", {
     gainExp() { return new Decimal(1) },
 
     canBuyMax() { 
-        return hasMilestone('s', 0); 
+        return hasMilestone('s', 0) || hasMassUpg(11); 
     },
     autoPrestige() {
-        return hasMilestone('s', 3); 
+        return hasMilestone('s', 3) || hasMassUpg(11); 
     },
     resetsNothing() {
-        return hasMilestone('s', 3);
+        return hasMilestone('s', 3) || hasMassUpg(11);
     },
 
      update(diff) {
         if (hasMilestone('s', 1)) {
-            baristaAutoBuys += getTrialSpeed();
+            baristaAutoBuys += getTrialSpeed() * getGameSpeed();
             let times = Math.floor(baristaAutoBuys);
             baristaAutoBuys -= times;
             for (let i = 0; i < times; i++) {

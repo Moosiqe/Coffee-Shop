@@ -333,6 +333,7 @@ function autobuyUpgrades(layer){
 			buyUpg(layer, id) 
 }
 
+var realDiff = 0 // this tick without trial and game speed
 function gameLoop(diff) {
 	if (isEndgame() || tmp.gameEnded){
 		tmp.gameEnded = true
@@ -354,7 +355,9 @@ function gameLoop(diff) {
 	// play time counts before trial speed, so it stays real time
 	player.realTimePlayed = (player.realTimePlayed || 0) + diff
 	addTime(diff)
+	realDiff = diff
 	if (inTrial()) diff *= getTrialSpeed() // Jelly Bean Trials run faster
+	diff *= getGameSpeed()
 	player.points = player.points.add(tmp.pointGen.times(diff)).max(0)
 
 	for (let x = 0; x <= maxRow; x++){
