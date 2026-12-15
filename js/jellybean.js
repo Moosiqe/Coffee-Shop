@@ -20,7 +20,7 @@ function inTrial() {
 function getTrialSpeed() {
     return 2 * flavorEffect("lemon").toNumber() * (1 + perkEffect("rushHour")) *
         (1 + researchLevel("trialSpeed") * 0.01) *
-        (bulkToggleOn("fastForward") ? 1.5 : 1) * cycleTrialSpeed();
+        (bulkToggleOn("fastForward") ? 1.5 : 1);
 }
 
 var trialSpeedInfoOpen = false;
@@ -53,7 +53,7 @@ function trialSpeedInfoBox(top = "28px") {
 
 function perSecond(amount) {
     amount = new Decimal(amount);
-    return amount.times((inTrial() ? getTrialSpeed() : 1) * getGameSpeed());
+    return amount.times((inTrial() ? getTrialSpeed() : 1));
 }
 
 const TRIAL_LOCK = 30;
@@ -598,6 +598,30 @@ function gearRowDone() { return player.g.unlocked && crystalOwned(51) && crystal
 function crystalRow6Done() { return player.g.shifts >= 20 && crystalOwned(61) && crystalOwned(62) && crystalOwned(63) }
 function crystalRow7Maxed() { return [71, 72, 73].every(id => getBuyableAmount('jb', id).gte(tmp.jb.buyables[id].purchaseLimit)) }
 
+var crystalRespecArmed = false;
+
+// what all owned levels would cost now, so Sour Apple changes since buying don't matter
+function crystalSpent() {
+    let total = new Decimal(0);
+    for (let id of CRYSTAL_NODES) {
+        let lvl = getBuyableAmount('jb', id).toNumber();
+        for (let i = 0; i < lvl; i++) total = total.add(layers.jb.buyables[id].cost(new Decimal(i)));
+    }
+    return total;
+}
+
+const CRYSTAL_RESPEC_COOLDOWN = 600;
+// real time, saved, so reloading doesn't skip it
+function crystalRespecWait() {
+    return CRYSTAL_RESPEC_COOLDOWN - (Date.now() - (player.jb.lastRespec || 0)) / 1000;
+}
+
+function respecCrystals() {
+    player.jb.lastRespec = Date.now();
+    player.jb.crystals = player.jb.crystals.add(crystalSpent());
+    for (let id of CRYSTAL_NODES) setBuyableAmount('jb', id, new Decimal(0));
+}
+
 function crystalOwned(id) {
     return getBuyableAmount('jb', id).gte(1);
 }
@@ -898,8 +922,7 @@ function newOrder() {
     player.jb.order = Math.floor(Math.random() * DRINKS.length);
     player.jb.orderTime = ORDER_TIME + getBuyableAmount('jb', 91).toNumber();
     player.jb.trialOrders++;
-    // Lab Assistant research: the first customer of a trial is served for you
-    if (autoServing() || (researchDone("autoLab") && player.jb.trialServed == 0)) serveDrink(player.jb.order);
+    if (autoServing()) serveDrink(player.jb.order);
 }
 
 function missOrder() {
@@ -978,6 +1001,7 @@ function getStreakMult() {
 // ---------------------------------------------------------------
 function getTipGain() {
     let gain = new Decimal(1 + player.jb.streak * 0.02).times(buyableEffect('jb', 94)).times(1 + perkEffect("generousGuests"));
+    if (researchDone("autoLab")) gain = gain.times(1.25);
     if (autoServing()) gain = gain.div(2); // served for you, so half
     return gain;
 }
@@ -1427,6 +1451,7 @@ addLayer("jb", {
         tipsTotal: new Decimal(0),
         tipsBest: new Decimal(0),
         autoServeTimer: 0,
+        lastRespec: 0,
         perks: {}, // Star Perks got this trial, id: level
         hypePicks: 0,
         starDust: 0,
@@ -1599,6 +1624,26 @@ addLayer("jb", {
             unlocked() { return hasMilestone('jb', 10) },
             style() { return { "width": "220px", "height": "110px", "border-radius": "16px", "margin-left": "10px", "--button-color": "#e8734a" } },
         },
+        24: {
+            display() {
+                let wait = crystalRespecWait();
+                if (wait > 0) return formatTrialTime(wait);
+                return crystalRespecArmed ? "Confirm" : "Respec";
+            },
+            tooltip: "Refunds all Sugar Crystals spent on Crystal Upgrades",
+            canClick() { return crystalRespecWait() <= 0 && crystalSpent().gt(0) },
+            onClick() {
+                if (!crystalRespecArmed) {
+                    crystalRespecArmed = true;
+                    setTimeout(() => crystalRespecArmed = false, 3000);
+                    return;
+                }
+                crystalRespecArmed = false;
+                respecCrystals();
+            },
+            unlocked() { return hasMilestone('jb', 10) },
+            style() { return { "width": "70px", "min-height": "0", "height": "26px", "padding": "0", "border-radius": "8px", "font-size": "11px", "--button-color": "#f39c12" } },
+        },
     },
 
     tabFormat: {
@@ -1699,7 +1744,7 @@ addLayer("jb", {
                            "Forge Level " + player.jb.forgeLevel + " (all Flavor caps x" + format(getForgeLevelMult(), 2) + ")";
                 }],
                 "blank",
-                ["clickables", [2]],
+                ["row", [["clickable", 21], ["clickable", 22], ["clickable", 23]]],
                 ["display-text", function() {
                     return "You have <b style='color: #e8734a;'>" + format(player.jb.forgeBank, 2) + "</b> forge points";
                 }],
@@ -1730,16 +1775,16 @@ addLayer("jb", {
                 "blank",
                 "hr",
                 "blank",
-                ["display-text", "<h3>Crystal Upgrades</h3>"],
+                ["row", [["display-text", "<h3>Crystal Upgrades</h3>"], ["blank", ["10px", "1px"]], ["clickable", 24]]],
                 "blank",
                 // newest rows on top (like the milestones), the first nodes at the bottom
                 crystalRow([81]),
                 crystalRow([71, 72, 73]),
                 crystalRow([61, 62, 63]),
                 crystalRow([52, 51, 53]),
+                crystalRow([23]),
                 crystalRow([33]),
-                crystalRow([34]),
-                crystalRow([41, 23, 42]),
+                crystalRow([41, 34, 42]),
                 crystalRow([43, 31, 32]),
                 crystalRow([22, 21], true),
                 "blank",
@@ -2022,11 +2067,11 @@ addLayer("jb", {
             effect: x => new Decimal(1.1).pow(x), effectText: e => "x" + format(e, 2) }),
         22: crystalNode({ title: "Taller Caps", desc: "Every Flavor cap +25% per level.", max: 2, base: 1, scale: 25,
             effect: x => new Decimal(1).add(x.times(0.25)), effectText: e => "+" + format(e.sub(1).times(100), 0) + "%" }),
-        23: crystalNode({ title: "Extra Drops", desc: "+2% double drop chance per level.", max: 10, base: 2, scale: 2, parents: [31],
+        23: crystalNode({ title: "Extra Drops", desc: "+2% double drop chance per level.", max: 10, base: 2, scale: 2, parents: [33],
             effect: x => x.times(0.02), effectText: e => "+" + format(e.times(100), 0) + "%" }),
         32: crystalNode({ title: "Golden Luck", desc: "Golden chances x2.", max: 1, base: 12, parents: [21] }),
         33: crystalNode({ title: "Soft Caps", desc: "Flavors keep growing past their caps, just a lot slower.", max: 1, base: 50, parents: [34] }),
-        34: crystalNode({ title: "Crystal Haul", desc: "Sugar Crystals cost /10.", max: 1, base: 15, parents: [23] }),
+        34: crystalNode({ title: "Crystal Haul", desc: "Sugar Crystals cost /10.", max: 1, base: 15, parents: [31] }),
         41: crystalNode({ title: "Special Polish", desc: "Special Flavor boosts x1.1 per level.", max: 5, base: 20, scale: 2, parents: [43],
             effect: x => new Decimal(1.1).pow(x), effectText: e => "x" + format(e, 2) }),
         42: crystalNode({ title: "Gilded Edge", desc: "Golden Flavor boost +0.05 per level.", max: 2, base: 30, scale: 2, parents: [32],
@@ -2034,7 +2079,7 @@ addLayer("jb", {
         43: crystalNode({ title: "Hot Forge", desc: "Forge points x1.1 per level.", max: 5, base: 30, scale: 1.75, parents: [22],
             effect: x => new Decimal(1.1).pow(x), effectText: e => "x" + format(e, 2) }),
         // --- Gear nodes (after Star 5 in a trial) ---
-        51: crystalNode({ title: "Crystal Gears", desc: "All gears turn x1.25 faster per level.", max: 4, base: 60, scale: 2, parents: [33], needs: () => player.g.unlocked,
+        51: crystalNode({ title: "Crystal Gears", desc: "All gears turn x1.25 faster per level.", max: 4, base: 60, scale: 2, parents: [23], needs: () => player.g.unlocked,
             effect: x => new Decimal(1.25).pow(x), effectText: e => "x" + format(e, 2) }),
         52: crystalNode({ title: "Charged Crystals", desc: "Electricity x1.5 per level.", max: 3, base: 80, scale: 2, parents: [51], needs: () => player.g.unlocked,
             effect: x => new Decimal(1.5).pow(x), effectText: e => "x" + format(e, 2) }),
@@ -2055,7 +2100,7 @@ addLayer("jb", {
         92: tipBuyable({ title: "Stamina", desc: "Baristas tire x0.9 slower per level.", max: 5, base: 15, scale: 2 }),
         93: tipBuyable({ title: "Good Service", desc: "The streak boost goes +0.01 per level.", max: 5, base: 25, scale: 2 }),
         94: tipBuyable({ title: "Big Tippers", desc: "Tips x1.75 per level.", max: 10, base: 20, scale: 3, effect: x => new Decimal(1.75).pow(x) }),
-        95: tipBuyable({ title: "Extra Barista", max: 6, base: 50, scale: 2.5,
+        95: tipBuyable({ title: "Extra Barista", max: 10, base: 50, scale: 2.5,
             desc: () => {
                 let lvl = getBuyableAmount('jb', 95).toNumber();
                 if (lvl == 0) return "Unlock auto serving customers.";

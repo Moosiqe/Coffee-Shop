@@ -89,9 +89,9 @@ addLayer("hq", {
     baseAmount() { return player.points }, 
     type: "static",
     // 25 Gearshifts: Employees come by themselves, without a reset
-    canBuyMax() { return player.g.shifts >= 25 || hasMassUpg(13) },
-    autoPrestige() { return player.g.shifts >= 25 || hasMassUpg(13) },
-    resetsNothing() { return player.g.shifts >= 25 || hasMassUpg(13) },
+    canBuyMax() { return player.g.shifts >= 25 },
+    autoPrestige() { return player.g.shifts >= 25 },
+    resetsNothing() { return player.g.shifts >= 25 },
     hotkeys: [
         {key: "h", description: "H: Reset for Employees", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
     ],

@@ -18,7 +18,7 @@ addNode("blank", {
 
 addLayer("tree-tab", {
     tabFormat: [
-        ["display-text", function() { return chapterSwitch(1) }],
+        ["display-text", function() { return typeof chapterSwitch == "function" ? chapterSwitch(1) : "" }],
         ["tree", function() {return (layoutInfo.treeLayout ? layoutInfo.treeLayout : TREE_LAYERS)}],
     ],
     previousTab: "",

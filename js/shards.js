@@ -82,12 +82,13 @@ function portalView() {
 
 // The screen goes black, Chapter 2 starts behind it, then fades back on the Chapter 2 tab.
 // While Chapter 2 isn't released it only says it's coming.
+// false hides all of Chapter 2: the portal says it's coming. Set true for v0.4.
+const CHAPTER2_RELEASED = false;
 let portalEntering = false;
 function enterPortal() {
     if (portalEntering || !portalOpen()) return;
     portalEntering = true;
     player.sh.enteredPortal = true;
-    let first = !cycleUnlocked();
     let screen = document.createElement("div");
     screen.style.cssText = "position: fixed; inset: 0; z-index: 100000; background: #000; opacity: 0; transition: opacity 1s; " +
         "display: flex; align-items: center; justify-content: center; color: #c9b8ff; font-size: 32px; text-shadow: 0 0 12px #c9b8ff;";
@@ -99,19 +100,32 @@ function enterPortal() {
         title.textContent = "Coming Soon...";
         text.textContent = "Chapter 2 arrives in v0.4";
     } else {
-        title.textContent = first ? "Chapter 2" : "";
-        text.textContent = "Cycle";
-        setTimeout(() => {
-            player.cy.unlocked = true;
-            doCycle(first);
-            showTab("none");
-            showNavTab("cycle-tab");
-        }, 1500);
+        title.textContent = "Chapter 2";
+        text.textContent = "Perspective";
+        title.style.opacity = 0;
+        title.style.transition = "opacity 1s";
     }
     screen.appendChild(title);
     screen.appendChild(text);
     document.body.appendChild(screen);
     screen.getBoundingClientRect(); // so the fades start from 0
+    if (CHAPTER2_RELEASED) {
+        // a vague line alone first (it makes sense in v0.5), then the chapter title
+        let hint = document.createElement("div");
+        hint.style.cssText = "position: absolute; left: 0; right: 0; text-align: center; opacity: 0; transition: opacity 1.5s; font-size: 22px; color: #aaaaaa; text-shadow: none;";
+        hint.textContent = "Some things only make sense from further away";
+        screen.appendChild(hint);
+        screen.getBoundingClientRect();
+        setTimeout(() => screen.style.opacity = 1, 20);
+        setTimeout(() => hint.style.opacity = 1, 1200);
+        setTimeout(() => hint.style.opacity = 0, 5000);
+        setTimeout(() => { title.style.opacity = 1; text.style.opacity = 1; }, 7000);
+        // swap to Chapter 2 behind the black screen
+        setTimeout(() => { showTab("none"); showNavTab("space-tab"); }, 8000);
+        setTimeout(() => { screen.style.transition = "opacity 2.5s"; screen.style.opacity = 0; }, 10500);
+        setTimeout(() => { screen.remove(); portalEntering = false; }, 13100);
+        return;
+    }
     // black and "Coming Soon..." in, a second later the v0.4 line in, 2 seconds of both, then everything out
     setTimeout(() => screen.style.opacity = 1, 20);
     setTimeout(() => text.style.opacity = 1, 2000);

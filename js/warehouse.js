@@ -34,7 +34,7 @@ addLayer("w", {
     baseResource: "Beans",
     baseAmount() { return player.points },
     resetsNothing() {
-        return hasMilestone('s', 3) || hasMassUpg(11);
+        return hasMilestone('s', 3);
     },
 
     layerShown() { 
@@ -42,7 +42,7 @@ addLayer("w", {
     },
 
     autoPrestige() {
-        return (hasMilestone('hq', 3) && !inTrial()) || hasMassUpg(11) || (inTrial() && researchDone("autoPermits"));
+        return (hasMilestone('hq', 3) && !inTrial()) || (inTrial() && researchDone("autoPermits"));
     },
     hotkeys: [
         {key: "w", description: "W: Reset for Warehouse Permits", onPress(){if (canReset(this.layer)) doReset(this.layer)}},

@@ -2,7 +2,7 @@ let modInfo = {
 	name: "Coffee Shop",
 	author: "Moosiqe",
 	pointsName: "Beans",
-	modFiles: ["cups.js", "tree.js", "popularity.js", "barista.js", "stars.js", "lab.js", "warehouse.js", "headquarters.js", "achievements.js", "development.js", "jellybean.js", "research.js", "gears.js", "shards.js", "cycle.js"],
+	modFiles: ["cups.js", "tree.js", "popularity.js", "barista.js", "stars.js", "lab.js", "warehouse.js", "headquarters.js", "achievements.js", "development.js", "jellybean.js", "research.js", "gears.js", "shards.js"],
 
 	discordName: "",
 	discordLink: "",
@@ -188,9 +188,6 @@ function getPointGen() {
 	if (hasUpgrade('g', 24)) gain = gain.times(upgradeEffect('g', 24))
 	gain = gain.pow(getBaristaEnergyPower())
 
-	// --- Cycle ---
-	gain = gain.times(cycleBeanBoost())
-
 	// --- Softcap ---
 	gain = softcap(gain, new Decimal("1e5000"), new Decimal(0.1))
 	if (inTrial()) gain = softcap(gain, new Decimal("1e5500"), new Decimal(0.1)) // a second one in trials, just past the Star 6 cost
@@ -221,10 +218,6 @@ function addedPlayerData() { return {
 
 // Display extra things at the top of the page
 var displayThings = [
-	function() {
-		if (getGameSpeed() <= 1) return ""
-		return "<span style='color: " + CYCLE_COLOR + ";'>Game speed: x" + format(getGameSpeed(), 2) + "</span>"
-	},
 	function() {
 		if (!inTrial()) return ""
 		return "<span style='color: #ff6ec7;'>Jelly Bean Trial: " + formatTrialTime(getTrialLength() - player.jb.trialTime) +

@@ -176,11 +176,14 @@ function generatePoints(layer, diff) {
 const RESET_COOLDOWN = 100 // ms
 var lastManualReset = {}
 
+var lastManualReset = 0
 function doReset(layer, force=false, auto=false) {
 	if (tmp[layer].type == "none") return
 	let row = tmp[layer].row
 	if (!force) {
 		if (!auto) {
+			if (Date.now() - lastManualReset < 100) return
+			lastManualReset = Date.now()
 			let now = Date.now()
 			if (lastManualReset[layer] && now - lastManualReset[layer] < RESET_COOLDOWN) return;
 			lastManualReset[layer] = now
@@ -357,7 +360,6 @@ function gameLoop(diff) {
 	addTime(diff)
 	realDiff = diff
 	if (inTrial()) diff *= getTrialSpeed() // Jelly Bean Trials run faster
-	diff *= getGameSpeed()
 	player.points = player.points.add(tmp.pointGen.times(diff)).max(0)
 
 	for (let x = 0; x <= maxRow; x++){

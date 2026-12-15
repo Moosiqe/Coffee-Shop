@@ -254,7 +254,7 @@ const RESEARCHES = {
     },
     autoLab: {
         name: "Lab Assistant",
-        desc: "Auto-buy Espresso Lab upgrades in trials, and the first customer of a trial is served for you",
+        desc: "Auto-buy Espresso Lab upgrades in trials, and Tips x1.25",
         unlocked() { return researchDone("keepStar4") },
         cost(lvl) { return new Decimal(5e12) },
         time(lvl) { return 1e9 },
