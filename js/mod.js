@@ -14,12 +14,21 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.32",
+	num: "0.33",
 	name: "Jelly Bean",
 }
 
 // newest first. info: the important part, always shown. more: behind the ? button
 let changelog = [
+	{
+		version: "v0.33", name: "Feedback Changes",
+		info: "- QoL changes",
+		more: "- Lab Assistant research now gives x1.25 Tips instead of serving the first customer<br>" +
+			"- Extra Barista goes up to level 10<br>" +
+			"- Reordered Crystal Upgrades<br>" +
+			"- Added a Respec button for Crystal Upgrades, with a 10 minute cooldown<br>" +
+			"- Reset buttons have a short cooldown to prevent double resets",
+	},
 	{
 		version: "v0.32", name: "Bug fixes + Rebalance",
 		info: "- Fixed NaN and game complete screens after long trials<br>- Fixed the game freezing late in trials",
