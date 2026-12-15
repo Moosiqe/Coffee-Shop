@@ -27,7 +27,8 @@ let changelog = [
 			"- Extra Barista goes up to level 10<br>" +
 			"- Reordered Crystal Upgrades<br>" +
 			"- Added a Respec button for Crystal Upgrades, with a 10 minute cooldown<br>" +
-			"- Reset buttons have a short cooldown to prevent double resets",
+			"- Reset buttons have a short cooldown to prevent double resets<br>" +
+			"- Export and Import let you choose between a file or the clipboard",
 	},
 	{
 		version: "v0.32", name: "Bug fixes + Rebalance",

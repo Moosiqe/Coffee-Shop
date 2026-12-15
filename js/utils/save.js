@@ -272,9 +272,38 @@ function NaNcheck(data) {
 		}
 	}
 }
-function exportSave() {
+// small popup to pick file or clipboard
+function chooseSaveMethod(action) {
+	if (document.getElementById("saveMethodPopup")) return;
+	let back = document.createElement("div");
+	back.id = "saveMethodPopup";
+	back.style.cssText = "position: fixed; inset: 0; z-index: 100000; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center;";
+	let box = document.createElement("div");
+	box.style.cssText = "background: #1a1a1a; border: 2px solid #ffffff; border-radius: 12px; padding: 16px 20px; text-align: center; color: #ffffff;";
+	box.innerHTML = "<div style='margin-bottom: 12px;'>" + (action == "export" ? "Export to" : "Import from") + "</div>";
+	let close = () => back.remove();
+	back.onclick = e => { if (e.target == back) close() };
+	for (let clip of [false, true]) {
+		let b = document.createElement("button");
+		b.className = "opt";
+		b.textContent = clip ? "Clipboard" : "File";
+		b.onclick = () => {
+			close();
+			if (action == "export") exportSave(clip);
+			else importSave(clip ? prompt("Paste your save here") : undefined);
+		};
+		box.appendChild(b);
+	}
+	back.appendChild(box);
+	document.body.appendChild(back);
+}
+function exportSave(clipboard = false) {
 	//if (NaNalert) return
 	let str = btoa(JSON.stringify(player));
+	if (clipboard) {
+		copySaveText(str);
+		return;
+	}
 	let date = new Date().toISOString().slice(0, 10);
 	let link = document.createElement("a");
 	link.href = URL.createObjectURL(new Blob([str], { type: "text/plain" }));
@@ -283,6 +312,19 @@ function exportSave() {
 	link.click();
 	document.body.removeChild(link);
 	setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+function copySaveText(str) {
+	let fallback = () => {
+		let el = document.createElement("textarea");
+		el.value = str;
+		document.body.appendChild(el);
+		el.select();
+		document.execCommand("copy");
+		document.body.removeChild(el);
+		alert("Save copied to clipboard");
+	};
+	if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(str).then(() => alert("Save copied to clipboard"), fallback);
+	else fallback();
 }
 function importSave(imported = undefined, forced = false) {
 	if (imported === undefined) {
