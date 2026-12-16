@@ -6,8 +6,6 @@ const BoughtStyleDev = {
 function getUpgradeStyleDev(upgrade) {
     return hasUpgrade(upgrade.layer, upgrade.id) ? BoughtStyleDev : {};
 }
-// The DP that was actually drained last tick (per second), for the Overview display.
-// It can be lower than getDrainRate() when you run out of DP.
 let devDrainPerSec = new Decimal(0);
 
 function getDrainRate() {
@@ -26,7 +24,6 @@ function getDrainRate() {
     return drainRate;
 }
 
-// Data milestone 4: Data divides the Employee requirement exponent (3.2)
 function getEmployeeExponentDivisor() {
     return new Decimal(1).add(player.dev.data.add(1).log10().div(100));
 }
@@ -106,7 +103,7 @@ addLayer("dev", {
         if (hasUpgrade('w', 33)) { gain = gain.times(upgradeEffect('w', 33)); }
         if (hasUpgrade('w', 35)) { gain = gain.times(upgradeEffect('w', 35)); }
         if (hasMilestone('dev', 5)) gain = gain.times(getDataDPBoost());
-        if (hasMilestone('hq', 9)) gain = gain.times(5); // 32 Projects milestone
+        if (hasMilestone('hq', 9)) gain = gain.times(5);
         if (inTrial() && researchDone("devKickstart")) gain = gain.times(3);
         gain = gain.times(getGearDevMult());
         if (inTrial() && hasUpgrade('hq', 21)) gain = gain.times(2);
@@ -128,10 +125,8 @@ addLayer("dev", {
     },
 
     update(diff) {
-        // Nothing happens here until Developments are unlocked (HQ milestone 5)
         if (!hasMilestone('hq', 5)) return;
 
-        // 25 Gearshifts: auto-buy the Data buyables, without spending DP
         if (hasMilestone('g', 16)) {
             for (let id of [11, 12, 13]) {
                 let b = layers.dev.buyables[id];
@@ -140,14 +135,12 @@ addLayer("dev", {
             }
         }
 
-        // Development Points and Data run on real time in trials, only the drain uses trial speed
         let realDiff = inTrial() ? diff / getTrialSpeed() : diff;
         let passiveGain = this.getDPGen().times(realDiff);
         player.dev.data = player.dev.data.add(this.getDataGen().times(realDiff));
 
 
         if (inTrial() && !player.dev.activeProject && bulkToggleOn("autoModules")) {
-            // the cheapest open Module first
             let best = null;
             for (let id in layers.dev.modules) {
                 if (!tmp.dev.clickables[id] || !tmp.dev.clickables[id].unlocked) continue;
@@ -162,8 +155,6 @@ addLayer("dev", {
             let progress = new Decimal(player.dev.researchProgress[activeID] || 0);
             let target = layers.dev.modules[activeID].getCost();
 
-            // You can't drain more DP than you have (including what you make this tick),
-            // or more than the module still needs
             let actualDrain = getDrainRate().times(diff)
                 .min(player.dev.points.add(passiveGain))
                 .min(target.sub(progress).max(0));
@@ -179,13 +170,12 @@ addLayer("dev", {
                 player.dev.activeProject = null;
             }
         }
-        // .max(0): rounding could leave a tiny negative, and Beanization (DP^1.5) turns that into NaN
         player.dev.points = player.dev.points.add(passiveGain).max(0);
     },
     
 
     layerShown() { return hasMilestone('hq', 5);},
-    autoUpgrade() { return hasMilestone('g', 19) }, // 28 Gearshifts
+    autoUpgrade() { return hasMilestone('g', 19) },
     tooltip() { return format(player.dev.points) + " Development Points" },
 
     tabFormat: {
@@ -201,12 +191,9 @@ addLayer("dev", {
                     let Name = player.dev.activeProject ? layers.dev.modules[player.dev.activeProject].name : "None";
                     let Gen = layers.dev.getDPGen();
 
-                    // the DP really drained, which is lower than the Drain rate once your DP runs out
-                    // DP gain is real time, the drain uses trial speed, so turn the drain into real seconds
                     let Drain = perSecond(player.dev.activeProject ? devDrainPerSec : new Decimal(0));
 
                     let netGrowth = Gen.sub(Drain);
-                    // (tiny rounding leftovers count as 0, so it doesn't flicker between +0 and -0)
                     let isNegative = netGrowth.lt(Gen.times(-1e-6));
                     let isPositive = netGrowth.gt(Gen.times(1e-6));
                     let netText = (isNegative ? "-" : "+") + format(isNegative ? netGrowth.abs() : netGrowth.max(0), 2);

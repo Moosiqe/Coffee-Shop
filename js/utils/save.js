@@ -166,7 +166,7 @@ function fixData(defaultData, newData) {
 			else
 				fixData(defaultData[item], newData[item]);
 		}
-		else if (defaultData[item] instanceof Decimal) { // Convert to Decimal
+		else if (defaultData[item] instanceof Decimal) {
 			if (newData[item] === undefined)
 				newData[item] = defaultData[item];
 
@@ -197,6 +197,7 @@ function load() {
 		player = Object.assign(getStartPlayer(), JSON.parse(decodeURIComponent(escape(atob(get)))));
 		fixSave();
 		fixInfinities(player);
+		reportRepairs(repairNaNs(player, getStartPlayer()));
 		loadOptions();
 	}
 
@@ -239,7 +240,6 @@ function fixNaNs() {
 	fixInfinities(player);
 	NaNcheck(player);
 }
-// Numbers that overflowed to Infinity turn into NaN later on, cap them at the biggest normal number instead
 function fixInfinities(data) {
 	for (let key in data) {
 		let value = data[key];
@@ -250,29 +250,52 @@ function fixInfinities(data) {
 		else if (value && (Array.isArray(value) || value.constructor === Object)) fixInfinities(value);
 	}
 }
-function NaNcheck(data) {
-	for (item in data) {
+function NaNcheck(data, path) {
+	for (let item in data) {
+		let where = path ? path + "." + item : item;
 		if (data[item] == null) {
 		}
 		else if (Array.isArray(data[item])) {
-			NaNcheck(data[item]);
+			NaNcheck(data[item], where);
 		}
 		else if (data[item] !== data[item] || checkDecimalNaN(data[item])) {
 			if (!NaNalert) {
 				clearInterval(interval);
 				NaNalert = true;
-				alert("Invalid value found in player, named '" + item + "'. Please let the creator of this mod know! You can refresh the page, and you will be un-NaNed.")
+				alert("Invalid value found in player, named '" + where + "'. Please let the creator of this mod know! Refresh the page and it will be reset.")
 				return
 			}
 		}
 		else if (data[item] instanceof Decimal) {
 		}
 		else if ((!!data[item]) && (data[item].constructor === Object)) {
-			NaNcheck(data[item]);
+			NaNcheck(data[item], where);
 		}
 	}
 }
-// small popup to pick file or clipboard
+
+function repairNaNs(data, defaults, path, fixed) {
+	fixed = fixed || [];
+	for (let key in data) {
+		let value = data[key], def = defaults ? defaults[key] : undefined, where = path ? path + "." + key : key;
+		if (value == null) continue;
+		if (value !== value || checkDecimalNaN(value)) {
+			let points = data.points;
+			if ((key == "total" || key == "best") && points instanceof Decimal && points.eq(points)) data[key] = new Decimal(points);
+			else if (def instanceof Decimal) data[key] = new Decimal(def);
+			else if (typeof def == "number") data[key] = def;
+			else data[key] = value instanceof Decimal ? new Decimal(0) : 0;
+			fixed.push(where);
+		}
+		else if (Array.isArray(value) || value.constructor === Object) repairNaNs(value, def, where, fixed);
+	}
+	return fixed;
+}
+function reportRepairs(fixed) {
+	if (!fixed.length) return;
+	console.warn("Repaired NaN values:", fixed);
+	setTimeout(() => alert("Some broken values in your save were reset: " + fixed.join(", ") + ". Please let the creator of this mod know!"), 500);
+}
 function chooseSaveMethod(action) {
 	if (document.getElementById("saveMethodPopup")) return;
 	let back = document.createElement("div");
@@ -297,9 +320,74 @@ function chooseSaveMethod(action) {
 	back.appendChild(box);
 	document.body.appendChild(back);
 }
-function exportSave(clipboard = false) {
-	//if (NaNalert) return
-	let str = btoa(JSON.stringify(player));
+const SAVE_PREFIX = "cs1:";
+function stripDefaults(data, defaults) {
+	for (let key in data) {
+		if (!defaults || !(key in defaults)) continue;
+		let value = data[key], def = defaults[key];
+		if (value && def && value.constructor === Object && def.constructor === Object) {
+			stripDefaults(value, def);
+			if (Object.keys(value).length == 0) delete data[key];
+		}
+		else if (JSON.stringify(value) === JSON.stringify(def)) delete data[key];
+	}
+	return data;
+}
+function shortNumber(n) {
+	if (!isFinite(n) || (Number.isInteger(n) && Math.abs(n) < 1e15)) return n;
+	if (Math.abs(n) >= 1e15 || Math.abs(n) < 1) return Number(n.toPrecision(3));
+	return Number(n.toFixed(2));
+}
+function shortNumberString(s) {
+	if (/^-?\d+(\.\d+)?(e[+-]?\d+)?$/.test(s)) return String(shortNumber(Number(s)));
+	let tower = s.match(/^(e+)(-?\d+(\.\d+)?(e[+-]?\d+)?)$/);
+	if (tower) return tower[1] + Number(Number(tower[2]).toPrecision(8));
+	return s;
+}
+function shortenNumbers(data) {
+	for (let key in data) {
+		let value = data[key];
+		if (typeof value == "number") data[key] = shortNumber(value);
+		else if (typeof value == "string") data[key] = shortNumberString(value);
+		else if (value && typeof value == "object") shortenNumbers(value);
+	}
+	return data;
+}
+async function compressText(text) {
+	let stream = new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+	let bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+	let bin = "";
+	for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+	return btoa(bin);
+}
+async function decompressText(base64) {
+	let bin = atob(base64), bytes = new Uint8Array(bin.length);
+	for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+	let stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+	return await new Response(stream).text();
+}
+async function encodeExport() {
+	if (typeof CompressionStream == "undefined") return btoa(JSON.stringify(player));
+	let data = JSON.parse(JSON.stringify(player));
+	if (data.jb && data.jb.inTrial && data.jb.saved) {
+		let saved = JSON.parse(data.jb.saved);
+		for (let layer in saved.layers) data[layer] = saved.layers[layer];
+		data.points = saved.points;
+		data.jb.inTrial = false;
+		data.jb.saved = "";
+		data.jb.trialTime = 0;
+		data.tab = "jb";
+	}
+	stripDefaults(data, JSON.parse(JSON.stringify(getStartPlayer())));
+	shortenNumbers(data);
+	return SAVE_PREFIX + await compressText(JSON.stringify(data));
+}
+async function decodeImport(str) {
+	if (!str.startsWith(SAVE_PREFIX)) return JSON.parse(atob(str));
+	return JSON.parse(await decompressText(str.slice(SAVE_PREFIX.length)));
+}
+async function exportSave(clipboard = false) {
+	let str = await encodeExport();
 	if (clipboard) {
 		copySaveText(str);
 		return;
@@ -326,7 +414,7 @@ function copySaveText(str) {
 	if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(str).then(() => alert("Save copied to clipboard"), fallback);
 	else fallback();
 }
-function importSave(imported = undefined, forced = false) {
+async function importSave(imported = undefined, forced = false) {
 	if (imported === undefined) {
 		let input = document.createElement("input");
 		input.type = "file";
@@ -342,22 +430,30 @@ function importSave(imported = undefined, forced = false) {
 		return;
 	}
 	if (imported === null) return;
-	// pasting on phones or from chat apps can add spaces, line breaks or quotes
 	imported = String(imported).replace(/[\s"'`]/g, "");
 	if (imported == "") return;
+	let data;
 	try {
-		tempPlr = Object.assign(getStartPlayer(), JSON.parse(atob(imported)));
-		if (tempPlr.versionType != getModID() && !forced && !confirm("This save appears to be for a different mod! Are you sure you want to import?")) // Wrong save (use "Forced" to force it to accept.)
+		data = await decodeImport(imported);
+	} catch (e) {
+		alert("That save couldn't be read. Make sure you copied the whole save.");
+		return;
+	}
+	try {
+		tempPlr = Object.assign(getStartPlayer(), data);
+		if (tempPlr.versionType != getModID() && !forced && !confirm("This save appears to be for a different mod! Are you sure you want to import?"))
 			return;
 		player = tempPlr;
 		player.versionType = getModID();
 		fixSave();
+		fixInfinities(player);
+		repairNaNs(player, getStartPlayer());
 		versionCheck();
-		NaNcheck(save)
-		save();
+		save(true);
 		window.location.reload();
 	} catch (e) {
-		alert("That save file couldn't be read. Make sure you picked a Coffee Shop save file.");
+		console.error(e);
+		alert("That save was read, but loading it failed: " + e.message + ". Please let the creator of this mod know!");
 		return;
 	}
 }

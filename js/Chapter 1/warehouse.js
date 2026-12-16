@@ -74,7 +74,6 @@ addLayer("w", {
             ].concat(rows)];
         },
     ],
-    // the Shelf Space buttons (clickables) are added in jellybean.js, after the Flavor list exists
 
     upgrades: {
         rows: 3,
@@ -85,7 +84,6 @@ addLayer("w", {
             description: "Beans are boosted by total RP (Research Points) extracted.",
             cost: new Decimal(3),
             effect() {
-                // every RP ever extracted, so using RP in the mixer doesn't lower the boost
                 let totalRP = getBuyableAmount('l', 11).add(getBuyableAmount('l', 12));
                 return new Decimal(1.06).pow(totalRP);
             },
@@ -249,7 +247,6 @@ addLayer("w", {
             description: "Development Points are slightly boosted based on Data.",
             cost: new Decimal(30),
             effect() {
-                // was sqrt (^0.5), the 39 Projects milestone makes it ^0.85
                 let exponent = hasMilestone('hq', 11) ? 0.85 : 0.5;
                 return new Decimal(1).add(player.dev.data.add(1).pow(exponent).log10());
             },
@@ -266,7 +263,6 @@ addLayer("w", {
             description: "Drain is boosted based on Data.",
             cost: new Decimal(31),
             effect() {
-                // .max(1) so having 0 Data doesn't give log2(0) = -Infinity
                 return new Decimal(1).add(player.dev.data.pow(1.05).div(1.3).sqrt().max(1).log2());
             },
             effectDisplay() { 
@@ -282,7 +278,6 @@ addLayer("w", {
             description: "Development Points are quite boosted based on Data.",
             cost: new Decimal(32),
             effect() {
-                // .max(1) so having 0 Baristas doesn't divide by zero
                 let Division = player.b.points.max(1).pow(1.85);
                 return new Decimal(1).add(player.dev.data.div(Division));
             },
@@ -302,7 +297,6 @@ addLayer("w", {
     branches: ["s"]
 });
 
-// Permit Office research: in trials, Warehouse upgrades only require Permits instead of spending them
 function permitsNotSpent() {
     return inTrial() && researchDone("autoPermits");
 }

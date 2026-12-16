@@ -1,7 +1,5 @@
 const BULK_LUCK_MULT = 2;
 
-// Invisible spot right of Jelly Beans, so Jelly Beans stays in the middle when Research shows,
-// until Gears takes that spot
 addNode("rGhost", {
     row: 5,
     displayRow: 4,
@@ -9,7 +7,6 @@ addNode("rGhost", {
     layerShown() { return player.r.unlocked && !player.g.unlocked ? "ghost" : false },
 });
 
-// Invisible spot right of Stars, so Stars stays in the middle until the Warehouse shows up
 addNode("starGhost", {
     row: 5,
     displayRow: 2,
@@ -17,8 +14,6 @@ addNode("starGhost", {
     layerShown() { return tmp.l.layerShown && !tmp.w.layerShown ? "ghost" : false },
 });
 
-// Repeatable research time: x1.25 per level, from level 40 on x1.3 per level,
-// then from level 50 on, every 10 levels the time gets another +^0.01 (level 50 ^1.01, level 60 ^1.02...)
 function repeatTime(base, lvl) {
     let time = base * Math.pow(1.25, Math.min(lvl, 40)) * Math.pow(1.3, Math.max(lvl - 40, 0));
     let steps = lvl >= 50 ? Math.floor((lvl - 50) / 10) + 1 : 0;
@@ -27,8 +22,6 @@ function repeatTime(base, lvl) {
 
 const REPEAT_TIME_DIV = 2;
 
-// Researches: Insight is the cost to start one, then it takes real time to finish.
-// Only one runs at a time. Repeatable ones have a level, the others can be done once.
 const RESEARCHES = {
     trialSpeed: {
         name: "Faster Trials",
@@ -90,7 +83,7 @@ const RESEARCHES = {
     forgeTheory: {
         name: "Forge Theory",
         get desc() { return "x1.001 forge points per research done (x" + format(getForgeTheoryMult(), 3) + ")" },
-        unlocked() { return researchDone("fastForward") && hasMilestone('jb', 10) }, // needs the Forge too
+        unlocked() { return researchDone("fastForward") && hasMilestone('jb', 10) },
         cost(lvl) { return new Decimal(1e7) },
         time(lvl) { return 1e5 },
     },
@@ -116,7 +109,6 @@ const RESEARCHES = {
         time(lvl) { return 5e8 },
     },
 
-    // Star Keepers
     keepStar: {
         name: "Star Keeper",
         desc: "Always have at least 1 Star in trials",
@@ -153,7 +145,6 @@ const RESEARCHES = {
         time(lvl) { return 5e24 },
     },
 
-    // Research Grant (Jelly Bean upgrade) researches
     autoUpgrades: {
         name: "Lucky Charm",
         desc: "Perk chances from served orders and Hype x2",
@@ -176,7 +167,6 @@ const RESEARCHES = {
         time(lvl) { return 8e9 },
     },
 
-    // HQ researches, unlocked by reaching 12 HQ Projects in a trial
     nightShift: {
         name: "Night Shift",
         desc: "HQ task cycles -1s in trials",
@@ -226,7 +216,6 @@ const RESEARCHES = {
         time(lvl) { return 6.7e22 },
     },
 
-    // Lab line:
     autoExtract: {
         name: "Auto Extract",
         desc: "The Lab mints Research Points by itself in trials",
@@ -240,8 +229,8 @@ const RESEARCHES = {
         unlocked() { return researchDone("autoExtract") },
         onText() { return "x" + getBulkMult() + " Jelly Beans" },
         offText: "x" + BULK_LUCK_MULT + " Flavor Luck",
-        onColor: ["#ff6ec7", "#c94f9c"],  // pink = Jelly Beans
-        offColor: ["#77bf5f", "#5a9a46"], // green = Flavor Luck
+        onColor: ["#ff6ec7", "#c94f9c"],
+        offColor: ["#77bf5f", "#5a9a46"],
         cost(lvl) { return new Decimal(1000) },
         time(lvl) { return 550 },
     },
@@ -270,7 +259,7 @@ const RESEARCHES = {
 
 function getTotalResearches() {
     let total = 0;
-    for (let id in player.r.levels) if (RESEARCHES[id]) total += player.r.levels[id]; // removed researches don't count
+    for (let id in player.r.levels) if (RESEARCHES[id]) total += player.r.levels[id];
     return total;
 }
 
@@ -282,7 +271,6 @@ function researchUnlocked(id) {
     return !RESEARCHES[id].unlocked || RESEARCHES[id].unlocked();
 }
 
-// under an hour 4:05, from an hour on 2h 5m 30s
 function formatResearchTime(seconds) {
     seconds = Math.max(Math.ceil(seconds), 0);
     if (seconds < 3600) return formatTrialTime(seconds);
@@ -324,7 +312,6 @@ function startResearch(id) {
     player.r.progress = 0;
 }
 
-// Stops the running research, gives back 95% of its Insight, progress is lost
 function cancelResearch() {
     let id = player.r.active;
     if (!id) return;
@@ -351,7 +338,6 @@ function getBulkMult() {
     return researchDone("biggerBulk") ? 3 : 2;
 }
 
-// Toggle researches are ON unless switched off
 function bulkToggleOn(id) {
     return researchDone(id) && player.r.toggles[id] !== false;
 }
@@ -391,10 +377,9 @@ function researchButton(id) {
                 let colors = bulkToggleOn(id) ? res.onColor : res.offColor;
                 style["--button-color"] = colors[0];
                 style["border-color"] = colors[1];
-                if (inTrial() && !res.trialToggle) style["background"] = style["--button-color"]; // locked, same color without the glow
+                if (inTrial() && !res.trialToggle) style["background"] = style["--button-color"];
             }
             else if (!res.repeatable && researchLevel(id) > 0) {
-                // light latte color, so finished ones stand apart from the brown ones you can still do
                 style["background"] = "#a89a88";
                 style["color"] = "#4a3f35";
                 style["border-color"] = "#7a6c5e";
@@ -410,15 +395,10 @@ function researchButton(id) {
     };
 }
 
-// Research: QoL and automation for Jelly Bean Trials.
-// Not in TRIAL_LAYERS, so it keeps its progress between trials.
-// It only runs during a trial (in real time, trial speed doesn't change it) and pauses outside of one.
 addLayer("r", {
     name: "Research",
     symbol: "R",
     image() { return nodeImage("r") },
-    // row 5 so no other layer's reset touches it,
-    // drawn in the Jelly Bean row, left of Jelly Beans
     row: 5,
     displayRow: 4,
     position: -1,
@@ -427,16 +407,14 @@ addLayer("r", {
         unlocked: false,
         points: new Decimal(0),
         levels: {},
-        // on/off for toggle researches (Bulk Beans). The key has to exist from the start,
-        // or the Flavors tab doesn't notice when it changes
         toggles: { bulkBeans: true, fastForward: false },
         active: "",
-        progress: 0,  // real seconds spent on it
+        progress: 0,
         reachedStar2: false,
-        reachedStar3: false, // reached Star 3 in a trial once (unlocks Star Keeper III)
-        reachedStar4: false, // same for Star 4 (Star Keeper IV)
-        reachedStar6: false, // same for Star 6 (Star Keeper VI)
-        reachedHQ12: false,  // reached 12 HQ Projects in a trial once (unlocks the HQ researches)
+        reachedStar3: false,
+        reachedStar4: false,
+        reachedStar6: false,
+        reachedHQ12: false,
         bestTrialProjects: 0,
     }},
     resource: "Insight",
@@ -456,7 +434,6 @@ addLayer("r", {
     },
 
     update(diff) {
-        // old saves: Sharp Mind used to be called "researchSpeed"
         if (player.r.levels.researchSpeed !== undefined) {
             player.r.levels.insightGain = (player.r.levels.insightGain || 0) + player.r.levels.researchSpeed;
             delete player.r.levels.researchSpeed;

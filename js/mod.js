@@ -2,24 +2,36 @@ let modInfo = {
 	name: "Coffee Shop",
 	author: "Moosiqe",
 	pointsName: "Beans",
-	modFiles: ["cups.js", "tree.js", "popularity.js", "barista.js", "stars.js", "lab.js", "warehouse.js", "headquarters.js", "achievements.js", "development.js", "jellybean.js", "research.js", "gears.js", "shards.js"],
+	modFiles: [
+		"tree.js",
+		"Chapter 1/cups.js", "Chapter 1/popularity.js", "Chapter 1/barista.js", "Chapter 1/stars.js", "Chapter 1/lab.js", "Chapter 1/warehouse.js",
+		"Chapter 1/headquarters.js", "achievements.js", "Chapter 1/development.js", "Chapter 1/jellybean.js", "Chapter 1/research.js",
+		"Chapter 1/gears.js", "Chapter 1/shards.js",
+	],
 
 	discordName: "",
 	discordLink: "",
-	initialStartPoints: new Decimal (1), // Used for hard resets and new players
-	offlineLimit: 1,  // In hours
+	initialStartPoints: new Decimal (1),
+	offlineLimit: 1,
 }
 
 
 
-// Set your version in num and name
 let VERSION = {
-	num: "0.33",
+	num: "0.34",
 	name: "Jelly Bean",
 }
 
-// newest first. info: the important part, always shown. more: behind the ? button
 let changelog = [
+	{
+		version: "v0.34", name: "Save Fixes",
+		info: "- Fixed the game freezing with an Invalid value message<br>- Optimized the export file",
+		more: "- The freeze came from very high passive gain breaking Coffee Cups<br>" +
+			"- Broken values are reset when a save loads, and the message shows which value broke<br>" +
+			"- Importing works again while the game is frozen<br>" +
+			"- Old saves still import<br>" +
+			"- Exporting during a trial saves your game from before the trial",
+	},
 	{
 		version: "v0.33", name: "Feedback Changes",
 		info: "- QoL changes",
@@ -88,7 +100,6 @@ function changelogHtml() {
 	let html = "<h1>Changelog</h1><br><br>"
 	for (let entry of changelog) {
 		let open = changelogOpen[entry.version]
-		// same ? button as Trial Speed, onpointerdown so a redraw can't swallow the click
 		let button = entry.more ? "<span onpointerdown=\"changelogOpen['" + entry.version + "'] = !changelogOpen['" + entry.version + "']\" style='display: inline-block; width: 18px; height: 18px; line-height: 16px; margin-left: 8px; vertical-align: middle; " +
 			"border: 1.5px solid #ffffff; border-radius: 50%; color: #ffffff; font-size: 12px; text-align: center; cursor: pointer; box-sizing: border-box;'>?</span>" : ""
 		html += "<h3>" + entry.version + " | " + entry.name + button + "</h3><br>" + entry.info + "<br>"
@@ -100,20 +111,16 @@ function changelogHtml() {
 
 let winText = `Congratulations! You have reached the end and beaten this game, but for now...`
 
-// If you add new functions anywhere inside of a layer, and those functions have an effect when called, add them here.
-// (The ones here are examples, all official functions are already taken care of)
 var doNotCallTheseFunctionsEveryTick = ["blowUpEverything"]
 
 function getStartPoints(){
     return new Decimal(modInfo.initialStartPoints)
 }
 
-// Determines if it should show points/sec
 function canGenPoints(){
 	return true
 }
 
-// Colors an obtained milestone in its layer's color (like the bought upgrades)
 function getMilestoneStyle(milestone) {
 	if (!hasMilestone(milestone.layer, milestone.id)) return {}
 	let color = tmp[milestone.layer].color
@@ -124,7 +131,6 @@ function getMilestoneStyle(milestone) {
 	}
 }
 
-// Buys every affordable upgrade in one row of a layer (row 3 = upgrades 31-39, missing ids are skipped)
 function autoBuyUpgradeRow(layer, row) {
 	for (let col = 1; col <= 9; col++) {
 		let id = row * 10 + col
@@ -133,7 +139,6 @@ function autoBuyUpgradeRow(layer, row) {
 	}
 }
 
-// Calculate points/sec!
 function getPointGen() {
 	if(!canGenPoints())
 		return new Decimal(0)
@@ -154,10 +159,6 @@ function getPointGen() {
 		
 	
 	// --- Popularity Upgrades & other ---
-	//if (player.p.unlocked) {
-        //let customerBoost = player.p.customers.times(0.1).add(1);
-        //gain = gain.times(customerBoost);
-    //}
 	if (hasUpgrade('p', 11)) gain = gain.times(upgradeEffect('p', 11))
 	if (hasUpgrade('p', 15)) {gain = gain.times(upgradeEffect('p', 15))}
 	if (hasUpgrade('p', 22)) {gain = gain.times(upgradeEffect('p', 22))}
@@ -200,10 +201,8 @@ function getPointGen() {
 
 	// --- Softcap ---
 	gain = softcap(gain, new Decimal("1e5000"), new Decimal(0.1))
-	if (inTrial()) gain = softcap(gain, new Decimal("1e5500"), new Decimal(0.1)) // a second one in trials, just past the Star 6 cost
+	if (inTrial()) gain = softcap(gain, new Decimal("1e5500"), new Decimal(0.1))
 
-	// Safety net: a broken (NaN) part would turn Beans into NaN for good, so skip this tick
-	// and log the suspects once, so the console shows which one broke
 	if (gain.isNan()) {
 		if (!window.pointGenNaNLogged) {
 			window.pointGenNaNLogged = true
@@ -220,13 +219,15 @@ function getPointGen() {
 	return gain
 }
 
-// You can add non-layer related variables that should to into "player" and be saved here, along with default values
 function addedPlayerData() { return {
-	presetsFound: {}, // Mixture Presets you've found, kept forever (lab.js)
-	realTimePlayed: 0, // time played without trial speed (Info tab)
+	presetsFound: {},
+	realTimePlayed: 0,
 }}
 
-// Display extra things at the top of the page
+function inChapter2() {
+	return typeof perspectiveUnlocked == "function" && perspectiveUnlocked() && player.navTab == "space-tab"
+}
+
 var displayThings = [
 	function() {
 		if (!inTrial()) return ""
@@ -235,35 +236,25 @@ var displayThings = [
 	},
 	function() {
 		if (!inTrial()) return ""
-		// the line is always there in a trial (empty without Hype), so the tree doesn't move when Hype starts
 		if (player.jb.hypeTime <= 0) return "&nbsp;"
 		return "<b style='color: #9b59b6;'>HYPE!</b> " + format(getHypeMult(), 2) + "x Customers for " + Math.ceil(player.jb.hypeTime) + "s"
 	},
 ]
 
-// Determines when the game "ends"
 function isEndgame() {
 	return player.points.gte(new Decimal("e280000000"))
 }
 
 
 
-// Less important things beyond this point!
-
-// Style for the background, can be a function
 var backgroundStyle = {
 
 }
 
-// You can change this if you have things that can be messed up by long tick lengths
 function maxTickLength() {
-	return(10) // Default is 1 hour which is just arbitrarily large
+	return(10)
 }
 
-// Use this if you need to undo inflation from an older version. If the version is older than the version that fixed the issue,
-// you can cap their current resources with this.
 function fixOldSave(oldVersion){
-	// up to v0.2 trial speed also sped up Time Played, from the next update both count real time.
-	// Real Time Played starts at their Time Played once, so both match
 	if (oldVersion <= "0.2") player.realTimePlayed = player.timePlayed
 }

@@ -38,14 +38,11 @@ function getRecipeEffectMult() {
     return mult;
 }
 
-// Do you have enough free RP for a recipe level? A broken (NaN) cost never counts as affordable,
-// because in break_eternity "x >= NaN" is true, which would let the auto-buy loop run forever.
 function canPayRecipe(cost) {
     if (cost.isNan()) return false;
     return player.l.researchPoints.gte(cost);
 }
 
-// Buys one level at a time so every level is paid at its own price
 function autoExtract(id, maxLevels) {
     let buyable = layers.l.buyables[id];
     let bought = 0;
@@ -55,8 +52,6 @@ function autoExtract(id, maxLevels) {
     }
 }
 
-// Mixture Presets: once a recipe's ratio is found (first level bought) its preset stays forever,
-// through every reset and trial (saved outside the Lab layer, in player.presetsFound)
 function presetFound(id) {
     return !!(player.presetsFound && player.presetsFound[id]);
 }
@@ -93,18 +88,14 @@ addLayer("l", {
     update(diff) {
         if (!player.presetsFound) player.presetsFound = {};
         for (let id of [51, 52, 53]) if (getBuyableAmount('l', id).gt(0)) player.presetsFound[id] = true;
-        // Auto-extract Research Data, up to 25 levels per second (at least 1 per tick)
         if (hasMilestone('s', 3) || (inTrial() && researchDone("autoExtract"))) {
-            // trial speed also speeds it up outside trials (in trials diff is already sped up)
             let maxLevelsThisFrame = Math.min(Math.max(1, Math.floor(25 * diff * (inTrial() ? 1 : getTrialSpeed()))), 500);
             autoExtract(11, maxLevelsThisFrame);
             autoExtract(12, maxLevelsThisFrame);
         }
-        // no mixture switching needed, it only checks the Research Point requirement
         if ((hasMilestone('hq', 5) && !inTrial()) || (inTrial() && researchDone("autoLab"))) {
             for (let buyableId = 51; buyableId <= 53; buyableId++) {
                 let targetBuyable = layers.l.buyables[buyableId];
-                // capped per tick, so a huge amount of Research Points can't freeze the game
                 let bought = 0;
                 while (bought < 100 && targetBuyable && targetBuyable.unlocked() && canPayRecipe(targetBuyable.cost(getBuyableAmount('l', buyableId)))) {
                     targetBuyable.buy();
@@ -450,7 +441,7 @@ addLayer("l", {
             style() {
                 if (this.unlocked() && this.canClick()) {
                     return {
-                        "--button-color": "#9B59B6", // color and glow come from general-style.css
+                        "--button-color": "#9B59B6",
                         "width": "75px", "height": "65px", "min-height": "75px", "margin": "2px",
                     };
                 } 
@@ -528,7 +519,6 @@ addLayer("l", {
     },
 
     layerShown() {
-        // Stars only reset on an HQ reset, so once HQ is unlocked the Lab stays visible
         return player.s.points.gte(1) || player.hq.unlocked;
     }
 })

@@ -1,10 +1,6 @@
-// Shrinks a row of upgrades/buttons a little when the screen is too narrow for it,
-// so it stays on one line instead of wrapping. Rows that already fit stay full size.
-const FIT_MIN_ZOOM = 0.6; // never smaller than 60%
+const FIT_MIN_ZOOM = 0.6;
 const FIT_MIN_ZOOM_BUYABLES = 0.4;
 
-// The zoom each row got is remembered, so switching tabs doesn't measure (and re-layout) everything again.
-// Rows are recognised by what's in them and the space they have; a resize starts over.
 let fitZooms = new Map();
 
 function fitRowKey(row) {
@@ -17,10 +13,10 @@ function fitRowKey(row) {
 function fitRows() {
     let rows = document.querySelectorAll(".upgRow");
     for (let row of rows) {
-        if (row.querySelector(".upgRow")) continue; // only the innermost rows
-        if (row.closest("#treeTab")) continue;      // leave the layer tree alone
+        if (row.querySelector(".upgRow")) continue;
+        if (row.closest("#treeTab")) continue;
         let key = fitRowKey(row);
-        if (row.dataset.fitKey === key) continue;  // already sized for this content and space
+        if (row.dataset.fitKey === key) continue;
         let zoom = fitZooms.get(key);
         if (zoom === undefined) {
             row.style.zoom = "";

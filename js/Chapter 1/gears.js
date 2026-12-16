@@ -1,9 +1,7 @@
-// Gears: unlocks the first time you reach Star 5 in a trial, sits right of Jelly Beans.
-// Not in TRIAL_LAYERS, so trials don't touch it. Runs all the time, on real time.
 const GEAR_SPEED = 1;
 const START_GEARS = 3;
 const MAX_GEARS = 10;
-const GEAR_MAX_SPIN = 525;     // on-screen spin cap, degrees per second (only how it looks), faster than this glitches
+const GEAR_MAX_SPIN = 525;
 let gearAngles = {};
 const GEARSHIFT_SPEED = 1.1;
 function getShiftSpeed() { return Math.pow(crystalOwned(61) ? 1.15 : GEARSHIFT_SPEED, player.g.shifts) }
@@ -26,7 +24,6 @@ function gearColor(n) {
 }
 
 function gearSVG(size, color, angle) {
-    // gears bigger than Gear 7 (110px) hang over the space around them instead of making it taller
     let overhang = Math.max(size - 110, 0) / 2;
     return "<svg viewBox='0 0 100 100' width='" + size + "' height='" + size + "' style='margin: -" + overhang + "px -" + Math.round(size * 0.19) + "px; transform: rotate(" + angle.toFixed(1) + "deg);'>" +
         "<g transform='translate(50 50) scale(0.8) translate(-50 -50)'><g stroke='#1a1a1a' stroke-width='4' stroke-linejoin='round'>" +
@@ -48,8 +45,6 @@ function getGearSpeed() {
     return speed * getShiftSpeed();
 }
 
-// Each gear boosts only the gear right before it: +1% per full turn (+2% with Tighter Teeth),
-// and that boost is itself boosted by the next gear (Gear 5 boosts Gear 4's boost, Gear 4 boosts Gear 3's...)
 function getTurnBoost() {
     return 0.01 + (hasUpgrade('g', 13) ? 0.01 : 0) + (hasUpgrade('g', 21) ? 0.01 : 0) + (hasUpgrade('g', 32) ? 0.01 : 0);
 }
@@ -57,7 +52,6 @@ function gearBoostGiven(n) {
     if (n > player.g.gears) return 0;
     return (player.g.gearPower[n] || 0) * (1 + gearBoostGiven(n + 1));
 }
-// what a gear's own boost is worth: x(1 + what the next gear gives it)
 function getGearBoost(n) {
     return 1 + gearBoostGiven(n + 1);
 }
@@ -97,8 +91,6 @@ function batterySVG() {
         "</g></svg>";
 }
 
-// Electricity for the next gear: Gear 4 costs 100, then the step grows: x10, x20, x40, x80...
-// (Gear 5 1,000, Gear 6 20,000, Gear 7 800,000, Gear 8 6.4e7, Gear 9 1e10, Gear 10 3.3e12)
 function nextGearCost() {
     let k = player.g.gears + 1 - 4;
     return new Decimal(100).times(new Decimal(10).pow(k)).times(new Decimal(2).pow(k * (k - 1) / 2));
@@ -108,8 +100,6 @@ function getElectricityMult() {
     let perOoM = hasUpgrade('g', 14) ? 0.15 : 0.1;
     return player.g.electricity.add(1).log10().times(perOoM).add(1);
 }
-// Dynamo (unlocked by reaching Gear 10 once): splits the Electricity boost over 3 outlets.
-// Each outlet gets the boost part x3 x its share, so an even split matches the old boost for Jelly Beans and Insight.
 const DYNAMO_OUTLETS = { jb: "Jelly Beans", insight: "Insight", forge: "forge points", hq: "HQ tasks in trials", dev: "DP and Data in trials" };
 const DYNAMO_STEP = 10;
 function getDynamoMult(outlet) {
@@ -145,7 +135,6 @@ function dynamoButton(outlet, change) {
         style() { return { "width": "46px", "min-height": "40px", "font-size": "16px", "padding": "0", "margin": "0 3px", "--button-color": "#f5c932" } },
     };
 }
-// clickable ids for each outlet's row: first id + 0..3 = Min, -, +, Max
 const DYNAMO_IDS = { jb: 51, insight: 61, forge: 71, hq: 81, dev: 91 };
 const DYNAMO_CHANGES = [-100, -10, 10, 100];
 function dynamoClickables() {
@@ -153,7 +142,6 @@ function dynamoClickables() {
     for (let outlet in DYNAMO_IDS) DYNAMO_CHANGES.forEach((c, i) => list[DYNAMO_IDS[outlet] + i] = dynamoButton(outlet, c));
     return list;
 }
-// -10 and +10 above the - and + buttons, lined up with them (each button is 46px + 3px on each side)
 function dynamoHeader() {
     let cell = (t) => "<div style='width: 52px; font-size: 12px; color: #aaaaaa; margin-bottom: 6px;'>" + t + "</div>";
     return ["row", [
@@ -174,8 +162,6 @@ function dynamoRow(outlet) {
 function getGearshiftReq() {
     return Math.min(5 + player.g.shifts, MAX_GEARS);
 }
-// From the 10th Gearshift on it also needs Electricity: 1e14, then each step is a bit bigger
-// (+1 OoM, +1.25, +1.5, +1.75...): 1e14, 1e15, 1.78e16, 5.62e17, 3.16e19
 function getGearshiftElecReq() {
     if (player.g.shifts < 9) return new Decimal(0);
     let k = player.g.shifts - 9;
@@ -183,14 +169,14 @@ function getGearshiftElecReq() {
 }
 const MAX_SHIFTS = 25;
 function getShiftInsightMult() { return Math.pow(1.2, player.g.shifts) }
-function getMaxShifts() { return MAX_SHIFTS + (player.r.reachedStar6 ? 3 : 0) } // Star 6 in a trial: +3
+function getMaxShifts() { return MAX_SHIFTS + (player.r.reachedStar6 ? 3 : 0) }
 function canGearshift() {
     if (player.g.shifts >= getMaxShifts()) return false;
     return player.g.gears >= getGearshiftReq() && player.g.electricity.gte(getGearshiftElecReq());
 }
 function getStartGears() {
     if (player.g.shifts >= 19) return MAX_GEARS;
-    return player.g.shifts >= 2 ? 4 : START_GEARS; // 2 Gearshifts milestone (checks the count, the milestone itself is only marked a tick later)
+    return player.g.shifts >= 2 ? 4 : START_GEARS;
 }
 function doGearshift() {
     if (!canGearshift()) return;
@@ -201,7 +187,7 @@ function doGearshift() {
     player.g.gearPower = {};
     player.g.gearStart = {};
     gearAngles = {};
-    if (player.g.shifts < 8) player.g.upgrades = []; // 8 Gearshifts: Electricity upgrades are kept (count, not the milestone, it's marked a tick later)
+    if (player.g.shifts < 8) player.g.upgrades = [];
 }
 
 function getUpgradeStyleGears(upgrade) {
@@ -224,17 +210,17 @@ addLayer("g", {
         gears: START_GEARS,
         turns: 0,
         electricity: new Decimal(0),
-        gearPower: {},               // boost each gear gives the one before it, +0.01 per full turn (0.02 with Tighter Teeth)
-        gearStart: {},               // turns of Gear 1 when each gear was added
-        dynamo: false,               // reached Gear 10 once, stays through Gearshifts
+        gearPower: {},
+        gearStart: {},
+        dynamo: false,
         outlets: { jb: 40, insight: 30, forge: 30, hq: 0, dev: 0 },
         shifts: 0,
-        bestEmployees: new Decimal(0), // most Employees reached in a trial
-        hqMilestones: [],              // HQ milestones reached in any trial
-        devMilestones: [],             // Data milestones reached in any trial (23 Gearshifts keeps them)
-        bestOpt: {},                 // most levels of each Optimization buyable reached in a trial (18 Gearshifts keeps them)
-        upgradesMoved: false,          // one-time upgrade id move (runs on the first tick, harmless for new saves)
-        upgradesSwapped: false,        // same, for the Grinder/Desks switch
+        bestEmployees: new Decimal(0),
+        hqMilestones: [],
+        devMilestones: [],
+        bestOpt: {},
+        upgradesMoved: false,
+        upgradesSwapped: false,
     }},
     resource: "Gears",
     type: "none",
@@ -246,21 +232,18 @@ addLayer("g", {
         let realDiff = inTrial() ? diff / getTrialSpeed() : diff;
         let before = player.g.turns;
         player.g.turns += realDiff * getGearSpeed();
-        // on-screen spin, capped so the teeth don't flicker
         for (let n = 1; n <= player.g.gears; n++) {
             let degPerSec = Math.min(getGearSpeed() / getGearPeriod(n) * 360, GEAR_MAX_SPIN);
             gearAngles[n] = ((gearAngles[n] || 0) + degPerSec * realDiff) % 360;
         }
         if (player.g.gears >= MAX_GEARS) player.g.dynamo = true;
-        if (player.g.outlets.hq === undefined) player.g.outlets.hq = 0; // older saves
+        if (player.g.outlets.hq === undefined) player.g.outlets.hq = 0;
         if (player.g.outlets.dev === undefined) player.g.outlets.dev = 0;
-        // one time: Dynamo Coils moved to the first row (21 -> 16), the rest of row 2 moved one spot left
         if (!player.g.upgradesMoved) {
             let moved = { 21: 16, 22: 21, 23: 22, 24: 23 };
             player.g.upgrades = player.g.upgrades.map(id => moved[id] || id);
             player.g.upgradesMoved = true;
         }
-        // one time: Electric Grinder (23) and Powered Desks (24) switched places
         if (!player.g.upgradesSwapped) {
             player.g.upgrades = player.g.upgrades.map(id => id == 23 ? 24 : id == 24 ? 23 : id);
             player.g.upgradesSwapped = true;
@@ -270,13 +253,12 @@ addLayer("g", {
             let start = player.g.gearStart[n] || 0;
             let done = Math.floor((player.g.turns - start) / period) - Math.floor((before - start) / period);
             if (done <= 0) continue;
-            // only Gear 1 makes Electricity, the bigger gears boost it
             if (n == 1) player.g.electricity = player.g.electricity.add(new Decimal(done).times(getElectricityPerTurn()));
             player.g.gearPower[n] = (player.g.gearPower[n] || 0) + done * getTurnBoost();
         }
         if (inTrial()) player.g.bestEmployees = player.g.bestEmployees.max(player.hq.points);
         if (inTrial()) for (let id of player.hq.milestones) if (!player.g.hqMilestones.includes(id)) player.g.hqMilestones.push(id);
-        if (player.g.bestOpt === undefined) player.g.bestOpt = {}; // older saves
+        if (player.g.bestOpt === undefined) player.g.bestOpt = {};
         if (player.g.devMilestones === undefined) player.g.devMilestones = [];
         if (inTrial()) for (let id of player.dev.milestones) if (!player.g.devMilestones.includes(id)) player.g.devMilestones.push(id);
         if (inTrial()) for (let id of [11, 12]) player.g.bestOpt[id] = Math.max(player.g.bestOpt[id] || 0, getBuyableAmount('hq', id).toNumber());
@@ -287,7 +269,7 @@ addLayer("g", {
     tooltip() { return formatWhole(player.g.electricity) + " Electricity" },
 
     clickables: {
-        ...dynamoClickables(), // Dynamo Min/-/+/Max buttons, ids 51-54, 61-64, 71-74, 81-84, 91-94
+        ...dynamoClickables(),
         11: {
             title: "Add a Gear",
             display() {
@@ -381,7 +363,6 @@ addLayer("g", {
             description: "Gear 1 turns faster based on your best Employees in a trial (+1% each).",
             cost: new Decimal(1e8),
             ...ELECTRICITY_COST,
-            // trial Employees only: the most you've had in any trial
             effect() { return player.g.bestEmployees.div(100).add(1).toNumber() },
             effectDisplay() { return "x" + format(this.effect(), 2) },
             unlocked() { return hasUpgrade('g', 21) },
@@ -637,9 +618,7 @@ addLayer("g", {
                 "blank",
                 ["display-text", function() { return "<span class='info-text'>Gear 1 makes Electricity. Each full turn of a gear gives +" + format(getTurnBoost() * 100, 0) + "% to the one before it.</span>" }],
                 "blank",
-                // the gear train: each gear turned to where it is in its turn, every other one the other way
                 ["display-text", function() {
-                    // the battery always stays on the left, the gears wrap to new lines next to it when there are many
                     let html = "<div style='display: inline-flex; align-items: center; max-width: 100%;'>" +
                         "<div style='flex-shrink: 0; display: flex;'>" + batterySVG() + "</div>" +
                         "<div style='display: flex; align-items: center; flex-wrap: wrap;'>";

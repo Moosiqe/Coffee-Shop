@@ -111,11 +111,20 @@ var systemComponents = {
 			<br>Offline Time: {{formatTime(player.offTime.remain)}}<br>
 		</span>
 		<br>
+		<template v-if="inChapter2()">
+		<span class="overlayThing">You have </span>
+		<h2 class="overlayThing" id="points" style="color: #ffc94a; text-shadow: 0 0 10px #ffc94a;">{{formatWhole(player.sun.total)}}</h2>
+		<span class="overlayThing"> Total Light</span>
+		<br>
+		<span class="overlayThing">({{format(lightGain(), 2)}}/sec)</span>
+		</template>
+		<template v-else>
 		<span v-if="player.points.lt('1e1000')"  class="overlayThing">You have </span>
 		<h2  class="overlayThing" id="points">{{format(player.points)}}</h2>
 		<span v-if="player.points.lt('1e1e6')"  class="overlayThing"> {{modInfo.pointsName}}</span>
 		<br>
 		<span v-if="canGenPoints()"  class="overlayThing">({{tmp.other.oompsMag != 0 ? format(tmp.other.oomps) + " OOM" + (tmp.other.oompsMag < 0 ? "^OOM" : tmp.other.oompsMag > 1 ? "^" + tmp.other.oompsMag : "") + "s" : formatSmall(perSecond(getPointGen()))}}/sec)</span>
+		</template>
 		<div v-for="thing in tmp.displayThings" class="overlayThing"><span v-if="thing" v-html="thing"></span></div>
 	</div>
 	`

@@ -1,6 +1,3 @@
-// Jelly Bean Trials
-// A trial saves every layer, starts you from zero for a few minutes, then pays Jelly Beans
-// and puts your real progress back.
 
 const TRIAL_LAYERS = ["c", "p", "b", "s", "l", "w", "hq", "dev"];
 
@@ -40,7 +37,6 @@ function getTrialSpeedInfo() {
 }
 
 function trialSpeedInfoButton() {
-    // onpointerdown, not onclick: in a trial the text redraws every tick, which swallows a click before you let go
     return "<span onpointerdown='trialSpeedInfoOpen = !trialSpeedInfoOpen' style='display: inline-block; width: 18px; height: 18px; line-height: 16px; margin-right: 8px; vertical-align: middle; " +
         "border: 1.5px solid #ffffff; border-radius: 50%; color: #ffffff; background: transparent; font-size: 12px; text-align: center; cursor: pointer; box-sizing: border-box;'>?</span>";
 }
@@ -61,8 +57,8 @@ function trialLocked() {
     return inTrial() && player.jb.trialTime < TRIAL_LOCK;
 }
 
-const MAX_TRIAL_LENGTH = 1800; // 30 min, longer trials let Milk and Customers run away
-const MINT_MAX = 1650; // Mint stops here, golden or not: with max Overtime and Longer Trials the base is then 30 min
+const MAX_TRIAL_LENGTH = 1800;
+const MINT_MAX = 1650;
 function getTrialLength() {
     let length = getBaseTrialLength();
     if (bulkToggleOn("fastForward")) return Math.min(length / 2, MAX_TRIAL_LENGTH / 2);
@@ -70,14 +66,12 @@ function getTrialLength() {
 }
 
 function getBaseTrialLength() {
-    // Overtime counts outside trials too when perks are kept, so the Start button shows the real length
     let overtime = inTrial() ? perkEffect("overtime") : (hasMilestone('jb', 8) ? perkValue("overtime", Math.min(player.jb.perks.overtime || 0, perkMax("overtime"))) : 0);
     return 90 + Math.min(flavorEffect("mint").toNumber(), MINT_MAX) + overtime +
         (researchDone("longerTrial") ? 15 : 0);
 }
 
 // ---------------------------------------------------------------
-// Star Perks (always on in trials)
 // ---------------------------------------------------------------
 const PERK_RARITIES = {
     common:    { name: "Common",    weight: 70, color: "#FFFFFF", dust: 1 },
@@ -86,7 +80,6 @@ const PERK_RARITIES = {
     legendary: { name: "Legendary", weight: 1,  color: "#F1C40F", dust: 30 },
 };
 
-// base: the value of one level, empower: Star Dust can empower it
 const PERKS = {
     insulatedMugs:    { name: "Insulated Mugs",    rarity: "common",    max: 3, base: 0.3,  desc: "Heat cools 30% slower" },
     doubleShot:       { name: "Double Shot",       rarity: "common",    max: 3, base: 15,   empower: true, desc: "+15 heat per Coffee Cups reset" },
@@ -107,7 +100,6 @@ const PERKS = {
     resonance:        { name: "Resonance",         rarity: "legendary", max: 1, base: 0.25, desc: "+0.25 base to all Fragments" },
 };
 
-// Star Dust: empowers a multiplier perk's base, +50% per level
 const EMPOWER_MAX = 1;
 function empowerLevel(id) { return Math.min((player.jb && player.jb.empower && player.jb.empower[id]) || 0, EMPOWER_MAX) }
 const EMPOWER_COSTS = { common: 20, uncommon: 50, rare: 120, legendary: 300 };
@@ -125,7 +117,6 @@ function empowerPerk(id) {
     player.jb.empower = empower;
 }
 
-// the Star Dust upgrades (stars.js) can raise a perk's max level
 function perkMax(id) { return PERKS[id].max + capUpLevel(id) }
 
 function perkValue(id, level) {
@@ -169,7 +160,6 @@ function perkLevel(id) {
     return Math.min(player.jb.perks[id] || 0, perkMax(id));
 }
 
-// the boost a perk gives right now, 0 (or x1) without it
 function perkEffect(id) {
     return perkValue(id, perkLevel(id));
 }
@@ -178,10 +168,6 @@ function perkMaxed(id) {
     return (player.jb.perks[id] || 0) >= perkMax(id);
 }
 
-// A random perk is given right away: rolls a rarity, then a perk of that rarity.
-// A maxed perk turns into Star Dust instead.
-// perksAllowed false: only Star Dust can come out, the Hype perk cap doesn't limit Star Dust.
-// Returns true when a perk was given.
 function addPerkPick(perksAllowed = true) {
     if (!inTrial() || !player.s.unlocked) return false;
     let rarity = rollRarity();
@@ -207,7 +193,7 @@ function rollRarity() {
     let weights = {};
     let total = 0;
     for (let r in PERK_RARITIES) {
-        if (r == "legendary" && !hasMilestone('g', 17)) continue; // no Legendary rolls before 26 Gearshifts
+        if (r == "legendary" && !hasMilestone('g', 17)) continue;
         weights[r] = PERK_RARITIES[r].weight;
         total += weights[r];
     }
@@ -224,11 +210,6 @@ function updatePerks() {
 }
 
 // ---------------------------------------------------------------
-// Flavors
-// chance: 20 means 20%, chance: ["in", 1000] means 1 in 1000.
-// Flavors unlocked later (the ones with unlocked()) get exactly their chance,
-// add rare: true to make Flavor Luck boost it.
-// The normal Flavors should add up to 100, they share what's left.
 // ---------------------------------------------------------------
 const FLAVORS = {
     cherry: {
@@ -238,7 +219,6 @@ const FLAVORS = {
     },
     mocha: {
         name: "Mocha", color: "#a0522d", chance: 14,
-        // Cost divisors stay small and capped, the early costs are fragile
         effect(n) { return n.sqrt().times(0.05).add(1).flavorCap(multCap(getCostFlavorCap())) },
         display(e) { return "/" + format(e, 2) + " Coffee Cups cost" + (e.gte(multCap(getCostFlavorCap())) ? maxedText() : "") },
     },
@@ -302,13 +282,11 @@ const FLAVORS = {
         name: "Honey", color: "#f0a30a", chance: ["in", 1500], rare: true,
         unlocked() { return researchDone("honeyFlavor") },
         effect(n) {
-            // x1.05 per Honey until x5 (about 33 Honey), then x1.005 per Honey until x10 (about 172 Honey),
-            // then x1.001 per Honey
             let toFive = Math.log(5) / Math.log(1.05);
             let toTen = toFive + Math.log(2) / Math.log(1.005);
             if (n.lte(toFive)) return new Decimal(1.05).pow(n);
             if (n.lte(toTen)) return new Decimal(5).times(new Decimal(1.005).pow(n.sub(toFive)));
-            return new Decimal(10).times(new Decimal(1.001).pow(n.sub(toTen))).flavorCap(multCap(1e6), 0.4); // max x1,000,000, Soft Caps uses OoMs over the cap ^0.4
+            return new Decimal(10).times(new Decimal(1.001).pow(n.sub(toTen))).flavorCap(multCap(1e6), 0.4);
         },
         display(e) { return format(e, 2) + "x Insight" + (e.gte(multCap(1e6)) ? maxedText() : "") },
     },
@@ -371,10 +349,9 @@ function getGrapeCap() {
 }
 
 
-// Flavor Forge (Forge tab, 2,000,000 Jelly Beans milestone)
 const FORGE_LEVEL_MULT = 1.05;
 
-const GOLDEN_POINTS = 100000; // forge points of one Flavor for a 1% Golden chance
+const GOLDEN_POINTS = 100000;
 const GOLDEN_MAX = 1;
 
 function getCapBoost() {
@@ -383,14 +360,13 @@ function getCapBoost() {
     if (hasMilestone('jb', 'g9')) boost *= 2;
     return boost;
 }
-function multCap(cap) { return new Decimal(cap).sub(1).times(getCapBoost()).add(1) } // caps like x3
-function addCap(cap) { return new Decimal(cap).times(getCapBoost()) }               // caps like +60s
+function multCap(cap) { return new Decimal(cap).sub(1).times(getCapBoost()).add(1) }
+function addCap(cap) { return new Decimal(cap).times(getCapBoost()) }
 
 function getForgeLevelMult() {
     return new Decimal(FORGE_LEVEL_MULT).pow(player.jb.forgeLevel);
 }
 
-// Rarer Flavors are worth more: Cherry 1, Licorice 2.5, Vanilla 10, Caramel 50...
 function forgeWeight(id) {
     return Math.max(1, 10 / writtenChance(id));
 }
@@ -398,7 +374,7 @@ function forgeWeight(id) {
 function getForgePoints() {
     let points = 0;
     for (let id in FLAVORS) {
-        if (FLAVORS[id].keepOnForge) continue; // kept Flavors give no forge points
+        if (FLAVORS[id].keepOnForge) continue;
         let flavorPoints = player.jb.flavors[id].toNumber() * forgeWeight(id);
         if (player.jb.golden[id] && hasMilestone('jb', 'g2')) flavorPoints *= 2;
         points += flavorPoints;
@@ -412,7 +388,7 @@ function getForgePoints() {
     points *= getGearForgeMult().toNumber();
     if (researchDone("forgeTheory")) points *= getForgeTheoryMult();
     points *= shardBoost("crystal");
-    return points / FORGE_POINT_DIV; // 2,500,000 weighted Flavors = 1 forge point
+    return points / FORGE_POINT_DIV;
 }
 
 function getTotalFlavors() {
@@ -421,8 +397,6 @@ function getTotalFlavors() {
     return total;
 }
 
-// Forging turns your Flavors into forge points, you spend those on Sugar Crystals.
-// Every Crystal bought makes the next one x1.1 pricier, so big or small forges don't matter.
 const FORGE_POINT_DIV = 2.5e6;
 const CRYSTAL_BASE_COST = 1;
 const CRYSTAL_COST_SCALE = 1.1;
@@ -457,10 +431,7 @@ function buyCrystal() {
 }
 
 function goldenChance(id) {
-    // very rare: 1% at 100,000 forge points of that Flavor, grows with the square root
-    // (plain count here, not the Crystal weight, or the weight cancels out the rarity below)
     let chance = 0.01 * Math.sqrt(player.jb.flavors[id].toNumber() / GOLDEN_POINTS);
-    // rarer Flavors are harder to turn Golden: x1 for Cherry (18%), lower going down the list
     chance *= Math.sqrt(writtenChance(id) / 18);
     if (crystalOwned(32)) chance *= 2;
     if (hasMilestone('jb', 'g3')) chance *= 1.5;
@@ -518,7 +489,7 @@ function forgeFlavors() {
             newGolden.push(FLAVORS[id].name);
         }
     }
-    let points = getForgePoints(); // before the Flavors reset below
+    let points = getForgePoints();
     player.jb.forgeBank += points;
     player.jb.forgeTotal += points;
     for (let id in FLAVORS) {
@@ -531,9 +502,6 @@ function forgeFlavors() {
         (newGolden.length ? " | Golden: " + newGolden.join(", ") : "");
 }
 
-// A node in the Forge tree, paid in Sugar Crystals.
-// max: 1 = one-time, more = levels up to that cap. parents: the nodes it hangs from,
-// you need at least one level in each of them first.
 function crystalNode(o) {
     return {
         title: o.title,
@@ -574,7 +542,6 @@ function crystalNode(o) {
     };
 }
 
-// a row of the Forge tree, takes no space until one of its nodes shows
 function crystalRow(ids, last) {
     return function() {
         if (!ids.some(id => tmp.jb.buyables[id].unlocked)) return "";
@@ -600,7 +567,6 @@ function crystalRow7Maxed() { return [71, 72, 73].every(id => getBuyableAmount('
 
 var crystalRespecArmed = false;
 
-// what all owned levels would cost now, so Sour Apple changes since buying don't matter
 function crystalSpent() {
     let total = new Decimal(0);
     for (let id of CRYSTAL_NODES) {
@@ -611,7 +577,6 @@ function crystalSpent() {
 }
 
 const CRYSTAL_RESPEC_COOLDOWN = 600;
-// real time, saved, so reloading doesn't skip it
 function crystalRespecWait() {
     return CRYSTAL_RESPEC_COOLDOWN - (Date.now() - (player.jb.lastRespec || 0)) / 1000;
 }
@@ -627,24 +592,19 @@ function crystalOwned(id) {
 }
 
 function getGoldenMult() {
-    let base = hasMilestone('jb', 'g8') ? 1.4 : hasMilestone('jb', 'g5') ? 1.25 : hasMilestone('jb', 'g4') ? 1.15 : 1.1; // 14, 10 and 5 Golden Flavors milestones
+    let base = hasMilestone('jb', 'g8') ? 1.4 : hasMilestone('jb', 'g5') ? 1.25 : hasMilestone('jb', 'g4') ? 1.15 : 1.1;
     return base + buyableEffect('jb', 42).toNumber();
 }
 
-// Past a cap: stops there, or keeps growing slowly with Soft Caps
-// set while a shelved Flavor is worked out: its cap goes up x1.25 for the trial (x10 becomes x12.5)
 let ignoringFlavorCap = false;
 
-// harsh = true for Flavors that multiply per Flavor (Honey, Pistachio): their uncapped value is huge,
-// so Soft Caps uses the log of the OoMs over the cap instead
 Decimal.prototype.flavorCap = function(cap, harsh) {
     if (ignoringFlavorCap) cap = new Decimal(cap).times(1.25);
     if (this.lte(cap)) return this;
     if (!crystalOwned(33)) return new Decimal(cap);
-    // Soft Caps: +10% of the cap per 10x over it, grows forever but slowly
     let over = this.div(cap).log10();
-    if (harsh === true) over = over.add(1).log10(); // harsher: +10% per 10x more OoMs
-    else if (harsh) over = over.pow(harsh); // a number: the OoMs over the cap ^harsh (looser than true)
+    if (harsh === true) over = over.add(1).log10();
+    else if (harsh) over = over.pow(harsh);
     let extra = over.times(0.1).add(1);
     return new Decimal(cap).times(extra);
 };
@@ -655,17 +615,15 @@ function maxedText() {
 }
 
 // ---------------------------------------------------------------
-// Shelf Space (Warehouse twist in trials)
 // ---------------------------------------------------------------
 function getShelfMult(id) {
-    return 1.25; // only rare Flavors go on shelves
+    return 1.25;
 }
 const PERMITS_PER_SHELF = 10;
 const MAX_SHELVES = 3;
 
 function getShelfSlots() {
     if (!inTrial()) return 0;
-    // shelves you reached stay for the rest of the trial, even if a reset takes Permits away
     let permits = Math.max(player.w.points.toNumber(), player.jb.bestPermits);
     return Math.min(Math.floor(permits / PERMITS_PER_SHELF), MAX_SHELVES);
 }
@@ -703,8 +661,6 @@ function shelfButton(id) {
     };
 }
 
-// 1,000 Jelly Beans milestone: Beans x(1 + total JB)^0.25, only in trials
-// (anyway = true shows the value outside trials too, for the milestone text)
 function getBeanBoost(anyway) {
     if (!hasMilestone('jb', 7) || (!inTrial() && !anyway)) return new Decimal(1);
     return player.jb.total.add(1).pow(0.25);
@@ -730,7 +686,6 @@ function writtenChance(id) {
     return chance;
 }
 
-// Flavor Luck multiplies the chance of rare Flavors only (the ones with rare: true)
 function getFlavorLuck() {
     let luck = 1;
     if (hasUpgrade('jb', 21)) luck *= 2;
@@ -747,7 +702,6 @@ function hasExactChance(id) {
     return !!FLAVORS[id].unlocked;
 }
 
-// The real drop chance in %, the base Flavors share what the others leave
 function getFlavorChance(id) {
     if (!flavorUnlocked(id)) return 0;
     if (hasExactChance(id)) return writtenChance(id) * getLuckFor(id);
@@ -767,7 +721,6 @@ function formatFlavorChance(id) {
     return format(chance, 1) + "%";
 }
 
-// Lemon and Mint work outside trials too, so the button shows the right time
 function flavorEffect(id) {
     let amount = player.jb.flavors[id];
     if (!FLAVORS[id].rare) {
@@ -780,13 +733,13 @@ function flavorEffect(id) {
     ignoringFlavorCap = onShelf(id);
     let effect = FLAVORS[id].effect(amount);
     ignoringFlavorCap = false;
-    if (player.jb.golden[id]) effect = effect.times(getGoldenMult()); // Golden Flavor, after the cap so it goes over it
+    if (player.jb.golden[id]) effect = effect.times(getGoldenMult());
     return effect;
 }
 
 function boostText(id) {
     let effect = flavorEffect(id);
-    ignoringFlavorCap = onShelf(id); // so the text shows the shelf cap
+    ignoringFlavorCap = onShelf(id);
     let text = FLAVORS[id].display(effect);
     ignoringFlavorCap = false;
     if (player.jb.golden[id]) return text;
@@ -827,12 +780,9 @@ function getCoolingSpeed() {
 function addCoffeeHeat() {
     if (!hasHotCoffee()) return;
     player.jb.heat = Math.min(player.jb.heat + getHeatPerReset(), getMaxHeat());
-    // it starts cooling right away, so remember that it was full (Hot Stuff achievement)
     if (player.jb.heat >= getMaxHeat()) player.jb.heatMaxed = true;
 }
 
-// Passive Coffee Cups (3 Stars): heat every 2 seconds, more Cups/s give more,
-// full reset heat at 1e10 Cups/s
 const PASSIVE_HEAT_TIME = 2;
 let passiveHeatTimer = 0;
 
@@ -844,7 +794,7 @@ function getPassiveHeat() {
 
 function addPassiveHeat() {
     let heat = getPassiveHeat();
-    if (!isFinite(heat)) return; // a broken Cups/s value must not turn heat (and Beans) into NaN
+    if (!isFinite(heat)) return;
     player.jb.heat = Math.min(player.jb.heat + heat, getMaxHeat());
     if (player.jb.heat >= getMaxHeat()) player.jb.heatMaxed = true;
 }
@@ -856,18 +806,17 @@ function getHeatMult() {
     return new Decimal(1).add(player.jb.heat / 25 * (1 + perkEffect("hotHands")));
 }
 
-const HYPE_BASE_CHANCE = 1;         // in %
-const HYPE_MAX_CHANCE = 20;         // in %
-const HYPE_MAX_OOM = 500;           // the max chance is reached at 1e500 Customers
+const HYPE_BASE_CHANCE = 1;
+const HYPE_MAX_CHANCE = 20;
+const HYPE_MAX_OOM = 500;
 const HYPE_CHANCE_PER_OOM = (HYPE_MAX_CHANCE - HYPE_BASE_CHANCE) / HYPE_MAX_OOM;
 const HYPE_MULT = 10;
-const HYPE_LENGTH = 10;             // real seconds
+const HYPE_LENGTH = 10;
 
 function getHypeChance() {
-    // No new Hype can start while one is running, so it never stacks
     let chance = HYPE_BASE_CHANCE + boostCustomers().add(1).log10().toNumber() * HYPE_CHANCE_PER_OOM;
     chance = Math.min(chance, HYPE_MAX_CHANCE);
-    return chance + perkEffect("wordOfMouth"); // Word of Mouth perk, +0.5% each (on top of the cap, chance is in %)
+    return chance + perkEffect("wordOfMouth");
 }
 
 function updateHype(realTime) {
@@ -894,9 +843,9 @@ function getHypeMult() {
 }
 
 const DRINKS = ["Macchiato", "Flat White", "Cappuccino"];
-const ORDER_TIME = 7;     // real seconds a customer waits
-const ORDER_DELAY = 1.5;    // real seconds until the next customer
-const MISS_PENALTY = 5;  // energy lost
+const ORDER_TIME = 7;
+const ORDER_DELAY = 1.5;
+const MISS_PENALTY = 5;
 const MAX_STREAK = 100;
 
 function getOrderDelay() {
@@ -904,8 +853,7 @@ function getOrderDelay() {
     return ORDER_DELAY;
 }
 
-// Star Discount research serves every customer, they come slower then
-const AUTO_ORDER_DELAY = 1.35; // real seconds between customers, streak 100 at 2:15
+const AUTO_ORDER_DELAY = 1.35;
 function autoServing() {
     return inTrial() && researchDone("starDiscount");
 }
@@ -934,9 +882,8 @@ function missOrder() {
 
 const ORDER_PICK_CHANCE = 0.05;
 const HYPE_PICK_CHANCE = 0.1;
-const HYPE_PICK_MAX = 5; // per trial
+const HYPE_PICK_MAX = 5;
 
-// Lucky Charm research doubles both perk chances
 function perkChanceMult() { return researchDone("autoUpgrades") ? 2 : 1 }
 
 function serveDrink(drink) {
@@ -984,8 +931,6 @@ function getTiredSpeed() {
     return 0.5 / flavorEffect("bubblegum").toNumber() * perkEffect("coffeeBreaks") * Math.pow(0.9, getBuyableAmount('jb', 92).toNumber());
 }
 
-// Tired Baristas slow everything down: Beans/sec is raised to this power
-// (1 at full energy, 0.5 when exhausted), it's only a punishment
 function getBaristaEnergyPower() {
     if (!inTrial()) return 1;
     return 0.5 + player.jb.energy / getMaxEnergy() / 2;
@@ -997,12 +942,11 @@ function getStreakMult() {
 }
 
 // ---------------------------------------------------------------
-// Tips: every served order gives Tips, kept between trials
 // ---------------------------------------------------------------
 function getTipGain() {
     let gain = new Decimal(1 + player.jb.streak * 0.02).times(buyableEffect('jb', 94)).times(1 + perkEffect("generousGuests"));
     if (researchDone("autoLab")) gain = gain.times(1.25);
-    if (autoServing()) gain = gain.div(2); // served for you, so half
+    if (autoServing()) gain = gain.div(2);
     return gain;
 }
 
@@ -1045,12 +989,9 @@ function tipBuyable(o) {
 }
 
 // ---------------------------------------------------------------
-// Jelly Bean milestones: in trials you always have the first few
-// upgrades/milestones of a layer, 1 at the milestone and 1 more every KEEP_STEP times more
 // ---------------------------------------------------------------
 const KEEP_STEP = 3;
 
-// total Jelly Beans for each kept Barista milestone, and the free levels every kept Barista buyable gets
 const BARISTA_KEEP_AT = [75, 450, 5500];
 const BARISTA_FREE_LEVELS = [5, 15, 80];
 
@@ -1070,7 +1011,6 @@ function sortedIds(list) {
     return Object.keys(list).filter(id => !isNaN(id)).sort((a, b) => a - b);
 }
 
-// Milk upgrades are rows 4, 5 and 7 of Coffee Cups, the rest are coffee upgrades
 function coffeeUpgradeIds() {
     return sortedIds(layers.c.upgrades).filter(id => !['4', '5', '7'].includes(id[0]));
 }
@@ -1104,7 +1044,6 @@ function isUnlocked(layer, type, id) {
     return !!item && item.unlocked !== false;
 }
 
-// Runs every tick in a trial, also gives them back after resets
 function giveKeptItems() {
     if (researchDone("keepStar") && player.s.points.lt(1)) {
         player.s.points = new Decimal(1);
@@ -1126,33 +1065,27 @@ function giveKeptItems() {
         player.s.points = new Decimal(6);
         player.s.unlocked = true;
     }
-    // 1 Gearshift: always at least your best Employees from any trial
     if (hasMilestone('g', 0) && player.hq.points.lt(player.g.bestEmployees)) {
         player.hq.points = player.g.bestEmployees;
         player.hq.unlocked = true;
     }
-    // 5 Gearshifts: every HQ milestone reached in a trial before
     if (hasMilestone('g', 4)) {
         for (let id of player.g.hqMilestones) if (!hasMilestone('hq', id) && isUnlocked('hq', 'milestones', id)) player.hq.milestones.push(id);
     }
-    // 23 Gearshifts: every Data milestone reached in a trial before
     if (player.g.shifts >= 23 && player.g.devMilestones) {
         for (let id of player.g.devMilestones) if (!hasMilestone('dev', id) && isUnlocked('dev', 'milestones', id)) player.dev.milestones.push(id);
     }
-    // 18 Gearshifts: your best Optimization buyable levels from any trial
     if (player.g.shifts >= 18 && player.g.bestOpt) {
         for (let id of [11, 12]) {
             let best = player.g.bestOpt[id] || 0;
             if (getBuyableAmount('hq', id).lt(best)) setBuyableAmount('hq', id, new Decimal(best));
         }
     }
-    // 3e10 Jelly Beans milestone: always at least 5 Stars, once Star 5 was reached in a trial (Gears unlocked)
     if (hasMilestone('jb', 15) && player.g.unlocked && player.s.points.lt(5)) {
         player.s.points = new Decimal(5);
         player.s.unlocked = true;
     }
 
-    // 200 Jelly Beans milestone: 1 Popularity and the first Popularity milestone
     if (hasMilestone('jb', 4)) {
         if (player.p.points.lt(1)) {
             player.p.points = new Decimal(1);
@@ -1176,7 +1109,6 @@ function giveKeptItems() {
         if (!isUnlocked('b', 'milestones', id)) break;
         keptB++;
         if (!hasMilestone('b', id)) player.b.milestones.push(id);
-        // also have the Baristas that milestone needs (1, 3 and 16)
         let needed = new Decimal(BARISTA_MILESTONE_AMOUNTS[id] || 0);
         if (player.b.points.lt(needed)) {
             player.b.points = needed;
@@ -1196,12 +1128,10 @@ const BARISTA_MILESTONE_AMOUNTS = { 0: 1, 1: 3, 2: 16 };
 function countAll(key) {
     let total = 0;
     for (let layer of TRIAL_LAYERS) total += player[layer][key].length;
-    if (key == "upgrades") total -= player.s.upgrades.length; // Star Dust upgrades aren't trial progress
+    if (key == "upgrades") total -= player.s.upgrades.length;
     return total;
 }
 
-// Bean Loop research: Jelly Beans boost themselves, JB^0.01,
-// past x1.5 only a third of the extra counts
 function getBeanLoopMult() {
     let mult = player.jb.points.add(1).pow(0.01);
     if (mult.lte(1.5)) return mult;
@@ -1227,11 +1157,9 @@ function getJellyBeanBreakdown() {
         { name: "Milestones", amount: milestones.div(4), from: formatWhole(milestones) + " reached" },
     ];
 
-    // Resets inside a trial (Popularity, Baristas...) wipe Cups, upgrades and milestones,
-    // so every part keeps the best it reached this trial and the total never goes down
     if (inTrial()) {
         parts.forEach((part, i) => {
-            if (!part.amount.eq(part.amount)) part.amount = new Decimal(0); // NaN keeps the peak instead
+            if (!part.amount.eq(part.amount)) part.amount = new Decimal(0);
             part.amount = part.amount.max(player.jb.trialPeaks[i] || 0);
             player.jb.trialPeaks[i] = part.amount.toNumber();
         });
@@ -1249,7 +1177,6 @@ function getJellyBeanBreakdown() {
 
     let perProgression = flavorEffect("watermelon").add(0.15).add(perkEffect("wellRounded"));
     let progressionMult = perProgression.times(Math.max(progression - 1, 0)).add(1);
-    // Stars, upgrades and milestones are each worth a little extra on top (Stars the most)
     let starMult = new Decimal(1.15).pow(stars);
     let upgradeMult = new Decimal(1.01).pow(upgrades);
     let milestoneMult = new Decimal(1.02).pow(milestones);
@@ -1274,8 +1201,8 @@ function getJellyBeanBreakdown() {
     totalMult = totalMult.times(getHQProjectBeanMult());
     totalMult = totalMult.times(getTipsBeanMult());
     totalMult = totalMult.times(shardBoost("jb"));
-    if (inTrial() && !player.jb.trialActive) totalMult = totalMult.times(0.1); // Cold Coffee: no mouse or key input this trial
-    if (inTrial() && noOrdersServed()) totalMult = totalMult.times(0.75); // customers came but none were served
+    if (inTrial() && !player.jb.trialActive) totalMult = totalMult.times(0.1);
+    if (inTrial() && noOrdersServed()) totalMult = totalMult.times(0.75);
 
     let base = raw.pow(0.75);
     if (hasUpgrade('jb', 22)) base = base.add(getExtraScoop());
@@ -1286,21 +1213,18 @@ function getJellyBeanBreakdown() {
     return { parts, raw, base, progression, progressionMult, starMult, upgradeMult, milestoneMult, totalMult, exact, total };
 }
 
-// Extra Scoop: grows from +0 at the start of a trial to +5 at 1:45
 function getExtraScoop() {
-    let max = hasMilestone('jb', 'g8') ? 10 : 5; // 14 Golden Flavors milestone: +5, full at 2:45
+    let max = hasMilestone('jb', 'g8') ? 10 : 5;
     let fillTime = hasMilestone('jb', 'g8') ? 165 : 105;
     if (!inTrial()) return max;
     return max * Math.min(player.jb.trialTime / fillTime, 1);
 }
 
-// 2 decimals, always rounded down (9.999 shows as 9.99, not 10.00)
 function formatDown(amount) {
     return format(new Decimal(amount).times(100).floor().div(100), 2);
 }
 
 // ---------------------------------------------------------------
-// Starting and ending trials
 // ---------------------------------------------------------------
 function startTrial() {
     if (inTrial()) return;
@@ -1312,14 +1236,13 @@ function startTrial() {
     for (let layer of TRIAL_LAYERS) player[layer] = getStartLayerData(layer);
     player.points = new Decimal(modInfo.initialStartPoints);
 
-    // Star Perks reset every trial, unless you have the 10,000 Jelly Beans milestone
     if (!hasMilestone('jb', 8)) player.jb.perks = {};
     player.jb.hypePicks = 0;
     player.jb.shelf = [];
     player.jb.bestPermits = 0;
 
     player.jb.inTrial = true;
-    player.jb.trialActive = false; // the Start click itself doesn't count
+    player.jb.trialActive = false;
     player.jb.trialOrders = 0;
     player.jb.trialServed = 0;
     showBrewingTab();
@@ -1337,8 +1260,6 @@ function startTrial() {
     player.tab = "c";
 }
 
-// start a trial with the cost of the last kept Coffee Cups upgrade
-// (not Milk or Customers: those boost Beans, and late kept costs like 1e725 Milk were a huge free boost)
 function keptLastCost(layer, ids) {
     if (!ids.length) return decimalZero;
     let cost = layers[layer].upgrades[ids[ids.length - 1]].cost;
@@ -1349,7 +1270,6 @@ function giveKeptStartCurrency() {
     player.c.points = player.c.points.max(keptLastCost('c', getKeptCupUpgrades()));
 }
 
-// the Start button waits a moment before the trial begins
 const TRIAL_START_DELAY = 500;
 let trialStarting = false;
 
@@ -1359,7 +1279,6 @@ function queueStartTrial() {
     setTimeout(() => { trialStarting = false; startTrial(); }, TRIAL_START_DELAY);
 }
 
-// after a trial the Start button waits a few seconds, so a fast extra click doesn't start a new one
 const TRIAL_COOLDOWN = 5000;
 let trialCooldownUntil = 0;
 function trialCooldownLeft() { return Math.max(trialCooldownUntil - Date.now(), 0) / 1000 }
@@ -1378,7 +1297,6 @@ function endTrial() {
     if (gain.gt(player.jb.bestGain)) player.jb.bestGain = gain;
     player.jb.trials++;
 
-    // Every Jelly Bean earned is also one Flavor drop
     let drops = {};
     let dropCount = gain.toNumber();
     if (dropCount <= 1000) {
@@ -1388,11 +1306,10 @@ function endTrial() {
             drops[id] = (drops[id] || 0) + amount;
         }
     } else {
-        // Too many to roll one by one, split them by drop chance instead
         for (let id of getUnlockedFlavors()) {
             let expected = dropCount * (1 + getDoubleDropChance()) * getFlavorChance(id) / 100;
             drops[id] = Math.floor(expected);
-            if (Math.random() < expected - drops[id]) drops[id]++; // the leftover part is a real chance
+            if (Math.random() < expected - drops[id]) drops[id]++;
 
         }
     }
@@ -1437,13 +1354,13 @@ addLayer("jb", {
         inTrial: false,
         trialTime: 0,
         trialBestBeans: new Decimal(0),
-        trialPeaks: [0, 0, 0, 0, 0, 0, 0], // best value of each Jelly Bean part this trial
+        trialPeaks: [0, 0, 0, 0, 0, 0, 0],
         heat: 0,
-        heatMaxed: false, // ever filled the heat bar (Hot Stuff achievement)
-        finishedTrial: false, // ever let a trial run to the end (Marathon achievement)
-        hypeTime: 0, // Hype, real seconds left
+        heatMaxed: false,
+        finishedTrial: false,
+        hypeTime: 0,
         hypeRoll: 0,
-        order: -1, // drink the current customer wants, -1 when nobody is waiting
+        order: -1,
         orderTime: 0,
         streak: 0,
         energy: 100,
@@ -1452,36 +1369,35 @@ addLayer("jb", {
         tipsBest: new Decimal(0),
         autoServeTimer: 0,
         lastRespec: 0,
-        perks: {}, // Star Perks got this trial, id: level
+        perks: {},
         hypePicks: 0,
         starDust: 0,
         starDustTotal: 0,
         empower: {},
-        starDustUnlocked: false, // Star Dust upgrades shown
-        starDustBought: [], // Star Dust upgrades bought, kept here since the Stars layer resets every trial
-        buyablesSwapped: false, // old saves had Lab Coffee as 11 and Thinking Cap as 12
-        // Flavor Forge
+        starDustUnlocked: false,
+        starDustBought: [],
+        buyablesSwapped: false,
         forgeLevel: 0,
         crystals: new Decimal(0),
-        crystalsEarned: new Decimal(0), // all Crystals ever got from forging
-        forgeTotal: 0,                  // forge points of every forge so far
-        forgeBank: 0,                   // forge points you can still spend on Sugar Crystals
-        forgeDivided: false,            // old saves had forge points 2,500,000x bigger
-        shelf: [],                      // Flavors on the Warehouse shelves this trial
-        bestPermits: 0,                 // most Warehouse Permits this trial (shelves stay for the trial)
-        found: {}, // Flavors you've had at least 1 of, ever (Forge only shows these)
-        golden: Object.fromEntries(Object.keys(FLAVORS).map(id => [id, false])), // every key from the start, so the tabs update
+        crystalsEarned: new Decimal(0),
+        forgeTotal: 0,
+        forgeBank: 0,
+        forgeDivided: false,
+        shelf: [],
+        bestPermits: 0,
+        found: {},
+        golden: Object.fromEntries(Object.keys(FLAVORS).map(id => [id, false])),
         lastForge: "",
         saved: "",
         lastGain: new Decimal(0),
         bestGain: new Decimal(0),
         trials: 0,
         lastDrops: "",
-        trialActive: false, // any mouse or key input during this trial
-        lastCold: false,    // the last trial had no input at all
-        trialOrders: 0,     // customers that ordered this trial
-        trialServed: 0,     // orders served this trial
-        lastNoOrders: false, // the last trial had customers but none were served
+        trialActive: false,
+        lastCold: false,
+        trialOrders: 0,
+        trialServed: 0,
+        lastNoOrders: false,
         flavors: {
             cherry: new Decimal(0),
             mocha: new Decimal(0),
@@ -1515,10 +1431,7 @@ addLayer("jb", {
 
     update(diff) {
         for (let id in FLAVORS) if (!player.jb.found[id] && (player.jb.flavors[id].gt(0) || player.jb.golden[id])) player.jb.found[id] = true;
-        // all shelves unlocked: every Flavor that fits goes on a shelf by itself
         if (getShelfSlots() >= MAX_SHELVES) for (let id of shelfFlavors()) if (!onShelf(id)) player.jb.shelf = player.jb.shelf.concat([id]);
-        // one time: move the levels over after Thinking Cap (11) and Lab Coffee (12) switched ids
-        // one time: forge points became 2,500,000x smaller
         if (!player.jb.forgeDivided) {
             player.jb.forgeBank /= FORGE_POINT_DIV;
             player.jb.forgeTotal /= FORGE_POINT_DIV;
@@ -1533,25 +1446,23 @@ addLayer("jb", {
         if (!player.jb.unlocked &&(player.s.points.gte(6) || player.dev.sixthStar)) player.jb.unlocked = true;
         if (!inTrial()) return;
 
-        // diff is sped up by trial and game speed, these run on real time
         player.jb.trialTime += realDiff;
         player.jb.trialBestBeans = player.jb.trialBestBeans.max(player.points);
         giveKeptItems();
         player.jb.bestPermits = Math.max(player.jb.bestPermits, player.w.points.toNumber());
-        player.jb.heat = Math.max(player.jb.heat - getCoolingSpeed() * realDiff, 0); // cools on real time
+        player.jb.heat = Math.max(player.jb.heat - getCoolingSpeed() * realDiff, 0);
         if (isNaN(player.jb.heat)) player.jb.heat = 0;
         if (isNaN(player.jb.energy)) player.jb.energy = getMaxEnergy();
         updateHype(realDiff);
         updateOrders(realDiff);
         updatePerks();
-        // Baristas only get tired while a customer is waiting for their order
         if (player.b.points.gt(0) && player.jb.order >= 0) {
-            let energyChange = -getTiredSpeed() * realDiff; // real time, only orders give energy back
+            let energyChange = -getTiredSpeed() * realDiff;
             player.jb.energy = Math.min(Math.max(player.jb.energy + energyChange, 0), getMaxEnergy());
         }
         getJellyBeanBreakdown();
         if (player.jb.trialTime >= getTrialLength()) {
-            if (getTrialLength() >= 105) player.jb.finishedTrial = true; // Marathon achievement: a full trial of at least 1:45
+            if (getTrialLength() >= 105) player.jb.finishedTrial = true;
             endTrial();
         }
     },
@@ -1581,7 +1492,6 @@ addLayer("jb", {
                 }
             },
             style() {
-                // the glow is set in general-style.css, the engine's button style overrides it here
                 return {
                     "width": "220px", "height": "110px", "border-radius": "16px",
                     "--button-color": inTrial() ? "#e74c3c" : "#ff6ec7",
@@ -1609,7 +1519,7 @@ addLayer("jb", {
             },
             canClick() { return canBuyCrystal() },
             onClick() { buyCrystal() },
-            onHold() { buyCrystal() }, // hold the button to keep buying (after a short wait, then 20 per second)
+            onHold() { buyCrystal() },
             unlocked() { return hasMilestone('jb', 10) },
             style() { return { "width": "220px", "height": "110px", "border-radius": "16px", "margin-left": "10px", "--button-color": "#f39c12" } },
         },
@@ -1705,7 +1615,6 @@ addLayer("jb", {
                         let amount = player.jb.flavors[id];
                         let chance = formatFlavorChance(id);
 
-                        // Normal, then Rare, then Special (the ones that work outside trials)
                         let group = flavor.special ? "Special" : flavor.rare ? "Rare" : "Normal";
                         if (group != shownGroup) {
                             rows += "<tr><td colspan='4' style='padding: 8px 12px 2px; text-align: left; color: #95A5A6; font-size: 12px;'>" + (group == "Special" ? "Special (kept on Forge)" : group) + "</td></tr>";
@@ -1777,7 +1686,6 @@ addLayer("jb", {
                 "blank",
                 ["row", [["display-text", "<h3>Crystal Upgrades</h3>"], ["blank", ["10px", "1px"]], ["clickable", 24]]],
                 "blank",
-                // newest rows on top (like the milestones), the first nodes at the bottom
                 crystalRow([81]),
                 crystalRow([71, 72, 73]),
                 crystalRow([61, 62, 63]),
@@ -1893,7 +1801,6 @@ addLayer("jb", {
             requirementDescription: "10,000 Jelly Beans",
             done() { return player.jb.total.gte(1e4) },
             effectDescription: "- Star Perks stay between trials",
-            // shows once you reached Star 1 in a trial (same moment Research unlocks)
             unlocked() { return hasMilestone('jb', 7) && player.r.unlocked },
             style() { return getMilestoneStyle(this) },
         },
@@ -2120,7 +2027,7 @@ addLayer("jb", {
                 let raw = player.jb.flavors.cherry.sqrt().times(0.02).add(1);
                 if (raw.lte(5)) return raw;
                 if (!researchDone("sourApple")) return new Decimal(5);
-                return raw.div(5).pow(0.25).times(5); // Sour Discovery: no cap, but past x5 it grows ^0.25
+                return raw.div(5).pow(0.25).times(5);
             },
             effectDisplay() { return format(this.effect(), 2) + "x" },
             style() { return getUpgradeStyleJB(this) },
@@ -2156,7 +2063,6 @@ addLayer("jb", {
             cost: new Decimal(50),
             effect() {
                 if (!inTrial()) return new Decimal(1);
-                // x2 at 3 minutes, x5 (max) at 30 minutes
                 let minutes = Math.min(player.jb.trialTime / 60, 30);
                 return new Decimal(1 + 0.516 * Math.pow(minutes, 0.602));
             },
@@ -2319,7 +2225,6 @@ addLayer("jb", {
     },
 })
 
-// Cold Coffee: only clicking a button during a trial counts as activity
 document.addEventListener("click", function(event) {
     if (typeof player === "undefined" || !player.jb || !player.jb.inTrial) return;
     if (event.target.closest && event.target.closest("button")) player.jb.trialActive = true;

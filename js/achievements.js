@@ -13,7 +13,6 @@ function achievementRowDone(r) {
     return ids.length > 0 && ids.every(id => hasAchievement('a', id));
 }
 
-// The unlocked rows between first and last, only achievements that exist (no empty boxes)
 function achievementRows(first, last) {
     let rows = [];
     for (let r = first; r <= Math.min(last, tmp.a.achievements.rows); r++) {
@@ -65,12 +64,16 @@ addLayer("a", {
     tabFormat: {
         "Chapter 1": {
             buttonStyle: { "border-radius": "12px", "padding": "5px 15px" },
-            content: achievementHeader().concat([function() { return achievementRows(1, 16) }, ["blank", "60px"]]),
+            content: achievementHeader().concat([function() { return achievementRows(1, 12) }, ["blank", "60px"]]),
+        },
+        "Chapter 2": {
+            buttonStyle: { "border-radius": "12px", "padding": "5px 15px" },
+            unlocked() { return typeof perspectiveUnlocked == "function" && perspectiveUnlocked() },
+            content: achievementHeader().concat([function() { return achievementRows(13, 30) }, ["blank", "60px"]]),
         },
     },
 
     achievements: {
-        // a row shows once every achievement in the row before it is done
         rows() {
             let rows = 1;
             while (achievementRowDone(rows) && layers.a.achievements[(rows + 1) * 10 + 1]) rows++;
@@ -289,7 +292,6 @@ addLayer("a", {
         65: {
             name: "Flavor Collector",
             done() {
-                // the 10 normal Flavors plus Vanilla, not Flavors added later
                 let normal = Object.keys(FLAVORS).filter(id => !FLAVORS[id].unlocked || id === "vanilla");
                 return normal.every(id => player.jb.flavors[id].gt(0));
             },

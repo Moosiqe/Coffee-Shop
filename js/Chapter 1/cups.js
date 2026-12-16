@@ -21,11 +21,10 @@ function showBrewingTab() {
     if (player.subtabs && player.subtabs.c) player.subtabs.c.mainTabs = "Brewing";
 }
 
-// Milk and Customers keep growing, but what they boost is harshly softcapped past these
 function boostMilk() { return softcap(player.c.milk, new Decimal("1e100000"), new Decimal(0.1)) }
 function boostCustomers() { return softcap(player.p.customers, new Decimal("1e50000"), new Decimal(0.1)) }
 
-const C73_SOFTCAP2 = new Decimal("1e6900"); // "No milk = no Coffee?" 2nd softcap
+const C73_SOFTCAP2 = new Decimal("1e6900");
 
 function getMilkGain() {
     let milkGain = player.points.add(1).pow(0.125)
@@ -102,7 +101,6 @@ addLayer("c", {
             if (hasUpgrade('c', 64)) {
                 basePassive = basePassive.times(3);
             }
-            // Secret: 5 Stars give x5 passive Coffee Cups (not mentioned in the milestone)
             if (hasMilestone('s', 4)) {
                 basePassive = basePassive.times(5);
             }
@@ -125,16 +123,13 @@ addLayer("c", {
     },
     
     update(diff) {
-        // a broken value (NaN) starts over instead of breaking the save
         if (!player.points.eq(player.points) || player.points.mag === Infinity) player.points = new Decimal(10);
         if (!player.c.points.eq(player.c.points)) player.c.points = new Decimal(0);
-        // Milk Steamers can be given without being bought (kept upgrades in trials), which skips onPurchase
         if (hasUpgrade('c', 24)) player.c.milkTabUnlocked = true;
         if (player.c.milkTabUnlocked) {
             player.c.milk = player.c.milk.add(getMilkGain().times(diff));
         }
 
-        // Hot Coffee: once Cups are passive there are no resets, so heat comes every 2 seconds instead
         if (hasHotCoffee() && hasMilestone('s', 2)) {
             passiveHeatTimer += diff;
             if (passiveHeatTimer >= PASSIVE_HEAT_TIME) {
@@ -157,7 +152,6 @@ addLayer("c", {
             progress() { return player.jb.heat / getMaxHeat() },
             display() { return heatBarText() },
             fillStyle: { "background-color": "#e67e22" },
-            // long numbers shrink the text so it stays on one line
             textStyle() { return { "color": "#FFFFFF", "white-space": "nowrap", "font-size": Math.min(16, 290 / (0.55 * heatBarText().length)) + "px" } },
         },
     },
@@ -206,7 +200,6 @@ addLayer("c", {
                 "blank",
                 ["display-text", "<h3>Milk Upgrades</h3>"],
                 "blank",
-                // after a Popularity or Barista reset, only the owned ones show until Milk Steamers is bought again
                 function() {
                     if (hasUpgrade('c', 24)) return ["upgrades", [4, 5, 7]];
                     let rows = [];
@@ -235,7 +228,6 @@ addLayer("c", {
             return;
         }
 
-        // Milk upgrades (rows 4, 5 and 7) are kept, coffee upgrades are lost
         if (layers[resettingLayer].row > this.row) {
             player.c.points = new Decimal(0);
             player.c.upgrades = player.c.upgrades.filter(upg => ['4', '5', '7'].includes(String(upg)[0]));
@@ -288,7 +280,6 @@ addLayer("c", {
             cost: new Decimal(6),
             effect() {
                 let baseEffect = player.points.add(1).pow(0.41);
-                // 5k Data milestone weakens the softcap a little (this one feeds on Beans, so careful)
                 let power = hasMilestone('dev', 1) ? 0.15 : 0.05;
                 return softcap(baseEffect, new Decimal("1e400"), new Decimal(power));
             },
@@ -467,7 +458,6 @@ addLayer("c", {
                 let cups = player.c.points;
                 let cupsLog = cups.add(1).log10();
                 
-                // at least x1: Employees can drink every Cup (Caffeine), and x0 would stop Cup gain for good
             return cupsLog.pow(1.12).max(1);
             },
             effectDisplay() { return format(this.effect()) + "x" },
@@ -733,9 +723,7 @@ addLayer("c", {
                 let cups = player.c.points;
                 let baseEffect = new Decimal(1.25).pow(cups.add(1).pow(0.27));
 
-                // heavy softcap, it grows really fast with Coffee Cups
                 let effect = softcap(baseEffect, new Decimal("1e200"), new Decimal(0.05));
-                // very harsh softcap on the exponent, so boosting Coffee Cups can't make Milk explode
                 if (effect.gte(C73_SOFTCAP2)) effect = Decimal.pow(10, effect.log10().div(C73_SOFTCAP2.log10()).pow(0.1).times(C73_SOFTCAP2.log10()));
                 return effect;
             },
@@ -791,7 +779,6 @@ addLayer("c", {
 
 })
 
-// Coffee Cups upgrades (paid in Cups, not Milk) cost nothing once Cups are passive (Star milestone 3)
 for (let id in layers.c.upgrades) {
     let upg = layers.c.upgrades[id];
     if (isNaN(id) || upg.currencyInternalName || upg.pay || upg.canAfford) continue;
@@ -801,7 +788,6 @@ for (let id in layers.c.upgrades) {
     };
 }
 
-// Owned Milk upgrades (rows 4, 5, 7) always stay visible, even when the upgrade before them was reset
 for (let id in layers.c.upgrades) {
     let upg = layers.c.upgrades[id];
     if (isNaN(id) || ![4, 5, 7].includes(Math.floor(id / 10)) || typeof upg.unlocked !== "function") continue;

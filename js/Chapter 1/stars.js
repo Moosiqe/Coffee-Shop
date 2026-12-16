@@ -1,7 +1,6 @@
 let starDustInfoOpen = false;
 let perksInfoOpen = false;
 
-// round ? button that flips a global open/closed flag
 function infoButton(flag, extraStyle = "") {
     return "<span onpointerdown='" + flag + " = !" + flag + "' style='display: inline-block; width: 18px; height: 18px; line-height: 16px; vertical-align: middle; " + extraStyle +
         "border: 1.5px solid #ffffff; border-radius: 50%; color: #ffffff; font-size: 12px; text-align: center; cursor: pointer; box-sizing: border-box;'>?</span>";
@@ -23,27 +22,22 @@ function starDustInfo() {
         "Star Dust pop-ups: " + (options.starDustPopups !== false ? "ON" : "OFF") + "</button></div><br>";
 }
 
-// Star Dust upgrades: +1 max level for the perks that still help after Star 5 in a trial.
-// What's bought is kept in player.jb.starDustBought, the Stars layer resets every trial
 const CAP_UP_PERKS = { overtime: 11, freshMilk: 12, rushHour: 13, sweetTooth: 14, regulars: 15, risingStar: 16 };
 const CAP_UP_COSTS = { common: 40, uncommon: 100, rare: 240 };
-const CAP_UP_COST_OVERRIDES = { regulars: 160 }; // these don't use their rarity's cost
+const CAP_UP_COST_OVERRIDES = { regulars: 160 };
 
 function starDustBought(id) { return !!(player.jb && player.jb.starDustBought && player.jb.starDustBought.map(Number).includes(Number(id))) }
 function capUpLevel(perk) { return CAP_UP_PERKS[perk] && starDustBought(CAP_UP_PERKS[perk]) ? 1 : 0 }
 
-// shown once their perks are empowered (Rising Star can't be), and stay after that
 function starDustUnlockPerks() { return Object.keys(CAP_UP_PERKS).filter(id => PERKS[id].empower) }
 function starDustUpgradesUnlocked() {
     if (!player.jb.starDustUnlocked && starDustUnlockPerks().every(id => empowerLevel(id) > 0)) player.jb.starDustUnlocked = true;
     return !!player.jb.starDustUnlocked;
 }
 
-// stars.js loads before jellybean.js, so PERKS is only read when used
 function starDustUpgrade(perk) {
     let cost = () => CAP_UP_COST_OVERRIDES[perk] || CAP_UP_COSTS[PERKS[perk].rarity];
     return {
-        // fullDisplay, no cost field: the engine would check and show it in Stars, Star Dust is paid in pay()
         fullDisplay() {
             return "<h3>" + PERKS[perk].name + "+</h3><br>+1 max level for " + PERKS[perk].name + "." +
                 (starDustBought(this.id) ? "" : "<br><br>Cost: " + cost() + " Star Dust");
@@ -83,17 +77,15 @@ addLayer("s", {
     },
     cost(x) {
         let base = this.baseCost(x);
-        // no next Star: Infinity ^ a power can turn into NaN, and "Beans >= NaN" counts as true, which gave free Stars
         if (!base.isFinite()) return new Decimal(Infinity);
         let cost = base.pow(1 - perkEffect("risingStar"));
-        if (inTrial() && new Decimal(x).eq(5)) return cost; // Star 6 in a trial: Rising Star only, no Star Discount
+        if (inTrial() && new Decimal(x).eq(5)) return cost;
         if (inTrial() && researchDone("starDiscount")) cost = cost.pow(0.6063);
         return cost;
     },
     baseCost(x) {
         let currentStars = new Decimal(x);
 
-        // Each Star costs about what you have when the previous Star's content is done
         if (currentStars.eq(0)) return new Decimal("1e36");
         if (currentStars.eq(1)) return new Decimal(inTrial() ? "1e100" : "1e62"); 
         if (currentStars.eq(2)) return new Decimal(inTrial() ? "1e550" : "1e333"); 
@@ -121,14 +113,12 @@ addLayer("s", {
     },
 
     update(diff) {
-        // give the Star Dust upgrades back after the Stars layer reset
         for (let id of player.jb.starDustBought) if (!hasUpgrade('s', id)) player.s.upgrades.push(Number(id));
 
         if (hasMilestone('s', 0)) {
             autoBuyUpgradeRow('c', 1);
             autoBuyUpgradeRow('c', 2);
         }
-        // (Barista buyables are already auto-bought by Star milestone 1)
         if (hasMilestone('s', 2)) {
             autoBuyUpgradeRow('c', 3);
             autoBuyUpgradeRow('c', 4);
@@ -136,7 +126,6 @@ addLayer("s", {
             autoBuyUpgradeRow('p', 1);
             autoBuyUpgradeRow('p', 2);
         }
-        // 12 Golden Flavors milestone: auto-buy Warehouse upgrades
         if (hasMilestone('jb', 'g7')) {
             for (let row = 1; row <= 3; row++) autoBuyUpgradeRow('w', row);
         }
@@ -153,7 +142,6 @@ addLayer("s", {
                 "prestige-button",
                 "blank",
                 ["display-text", function() {
-                    // Same formula as in getPointGen() (mod.js)
                     let activeMultiplier = player.s.points.times(0.05).add(1);
                     return "Current Stars are shining: <h3 style='color: #F1C40F; display: inline;'>^" + format(activeMultiplier) + "</h3> Beans."
                 }],
@@ -164,7 +152,6 @@ addLayer("s", {
             ]
         },
         "Perks": {
-            // also outside trials once perks are kept (10,000 Jelly Beans milestone)
             unlocked() { return inTrial() || hasMilestone('jb', 8) },
             buttonStyle: { "border-radius": "12px", "padding": "5px 15px" },
             content: [
@@ -190,7 +177,6 @@ addLayer("s", {
                     for (let id of ids) {
                         let level = Math.min(player.jb.perks[id], perkMax(id));
                         let empower = "";
-                        // Empower shows from the perk's normal max, also after a Star Dust upgrade raised it
                         if (player.jb.starDustTotal > 0 && PERKS[id].empower && level >= PERKS[id].max) {
                             if (empowerLevel(id) >= EMPOWER_MAX) empower = "<span style='color: #c9b8ff;'>Empowered</span>";
                             else empower = "<button class='upg " + (player.jb.starDust >= empowerCost(id) ? "can" : "locked") + "' style='min-height: 0; width: auto; padding: 2px 8px; font-size: 11px;' " +

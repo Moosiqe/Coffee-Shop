@@ -1,6 +1,3 @@
-// Shards: the last stretch of Chapter 1. Unlocked by Star 6 in a trial.
-// Each shard has a few fragments, a fragment is a goal on one currency. All 5 shards open the portal.
-// Goal numbers are placeholders.
 const SHARDS = [
     { id: "jb", name: "Jelly Bean Shard", color: "#ff6ec7", what: "total Jelly Beans",
       value: () => player.jb.total, goals: ["1e21", "1e22", "1e23", "1e24", "1e25"] },
@@ -15,7 +12,6 @@ const SHARDS = [
 ];
 const SHARD_GRADIENT = "conic-gradient(" + SHARDS.map(s => s.color).join(", ") + ", " + SHARDS[0].color + ")";
 
-// Synergy ring: every fragment boosts the next shard's currency
 const SHARD_FRAGMENT_BOOST = 2;
 const SHARD_BOOST_TEXT = { jb: "Jelly Beans", dust: "Star Dust", crystal: "forge points", research: "research speed", elec: "Electricity" };
 
@@ -26,11 +22,10 @@ function shardBoost(targetId) {
     let i = SHARDS.findIndex(s => s.id == targetId);
     let source = SHARDS[(i - 1 + SHARDS.length) % SHARDS.length];
     let done = source.goals.filter((g, n) => fragmentDone(source, n)).length;
-    // Resonance (legendary perk) works outside trials too, the synergy boosts are used everywhere
     let resonance = perkValue("resonance", Math.min(player.jb.perks.resonance || 0, perkMax("resonance")));
-    let extra = (source.id == "research" && hasMilestone('g', 18) ? 1 : 0) // 27 Gearshifts
-        + (hasMilestone('g', 19) ? 1 : 0) // 28 Gearshifts
-        + (hasMilestone('jb', 'g10') ? 1 : 0); // 19 Golden Flavors
+    let extra = (source.id == "research" && hasMilestone('g', 18) ? 1 : 0)
+        + (hasMilestone('g', 19) ? 1 : 0)
+        + (hasMilestone('jb', 'g10') ? 1 : 0);
     return Math.pow(SHARD_FRAGMENT_BOOST + resonance + extra, done);
 }
 
@@ -38,22 +33,19 @@ function fragmentDone(shard, i) { return player.sh.fragments.includes(shard.id +
 function shardDone(shard) { return shard.goals.every((g, i) => fragmentDone(shard, i)) }
 function shardsDone() { return SHARDS.filter(shardDone).length }
 function portalOpen() { return shardsDone() == SHARDS.length }
-const PORTAL_PREVIEW = false; // true shows the open portal without finishing the shards, for testing
+const PORTAL_PREVIEW = false;
 function portalShown() { return PORTAL_PREVIEW || portalOpen() }
 
 function shardIconName() {
     if (!portalShown()) return "shard";
-    return (nodeShape() == "round" ? "portal-round" : "portal") + "-node"; // fills the node, lines always spin
+    return (nodeShape() == "round" ? "portal-round" : "portal") + "-node";
 }
 
-// the shown shard, picked by clicking it in the wheel (not saved)
 let selectedShard = null;
 function currentShard() {
     return SHARDS.find(s => s.id == selectedShard) || SHARDS.find(s => !shardDone(s)) || SHARDS[0];
 }
 
-// The 5 shards in a circle like the node icon, each fills in from the inside out, one band per fragment.
-// onpointerdown, not onclick: the text redraws every tick, which can swallow a click
 function shardWheel() {
     let kite = "M50 37 L38 21 L50 2 L62 21 Z";
     let picked = currentShard();
@@ -73,16 +65,12 @@ function shardWheel() {
         parts.join("") + "</svg>";
 }
 
-// all 5 shards done: they're used up, a big portal takes the wheel's place
 function portalView() {
     let img = "resources/nodes/" + (nodeShape() == "round" ? "portal-round-big" : "portal-big") + ".svg";
     return "<img src='" + img + "' width='220' height='220' style='display: block; margin: 0 auto 12px;'>" +
         "<button class='upg can' style='min-height: 0; width: auto; padding: 6px 18px; font-size: 14px; color: #000; background-color: #c9b8ff !important; box-shadow: 0 0 15px #c9b8ff !important;' onpointerdown='enterPortal()'>Enter the portal</button>";
 }
 
-// The screen goes black, Chapter 2 starts behind it, then fades back on the Chapter 2 tab.
-// While Chapter 2 isn't released it only says it's coming.
-// false hides all of Chapter 2: the portal says it's coming. Set true for v0.4.
 const CHAPTER2_RELEASED = false;
 let portalEntering = false;
 function enterPortal() {
@@ -101,6 +89,8 @@ function enterPortal() {
         text.textContent = "Chapter 2 arrives in v0.4";
     } else {
         title.textContent = "Chapter 2";
+        title.style.color = "#ffc94a";
+        title.style.textShadow = "0 0 12px #ffc94a";
         text.textContent = "Perspective";
         title.style.opacity = 0;
         title.style.transition = "opacity 1s";
@@ -108,32 +98,35 @@ function enterPortal() {
     screen.appendChild(title);
     screen.appendChild(text);
     document.body.appendChild(screen);
-    screen.getBoundingClientRect(); // so the fades start from 0
+    screen.getBoundingClientRect();
     if (CHAPTER2_RELEASED) {
-        // a vague line alone first (it makes sense in v0.5), then the chapter title
-        let hint = document.createElement("div");
-        hint.style.cssText = "position: absolute; left: 0; right: 0; text-align: center; opacity: 0; transition: opacity 1.5s; font-size: 22px; color: #aaaaaa; text-shadow: none;";
-        hint.textContent = "Some things only make sense from further away";
-        screen.appendChild(hint);
+        let hintLine = (words, top) => {
+            let line = document.createElement("div");
+            line.style.cssText = "position: absolute; left: 0; right: 0; top: " + top + "; text-align: center; opacity: 0; transition: opacity 1.5s; font-size: 30px; color: #aaaaaa; text-shadow: none;";
+            line.textContent = words;
+            screen.appendChild(line);
+            return line;
+        };
+        let hint1 = hintLine("Beyond the portal there is nothing, just a single spark of light", "calc(50% - 44px)");
+        let hint2 = hintLine("Some things only make sense from a different perspective", "calc(50% + 12px)");
         screen.getBoundingClientRect();
         setTimeout(() => screen.style.opacity = 1, 20);
-        setTimeout(() => hint.style.opacity = 1, 1200);
-        setTimeout(() => hint.style.opacity = 0, 5000);
-        setTimeout(() => { title.style.opacity = 1; text.style.opacity = 1; }, 7000);
-        // swap to Chapter 2 behind the black screen
-        setTimeout(() => { showTab("none"); showNavTab("space-tab"); }, 8000);
-        setTimeout(() => { screen.style.transition = "opacity 2.5s"; screen.style.opacity = 0; }, 10500);
-        setTimeout(() => { screen.remove(); portalEntering = false; }, 13100);
+        setTimeout(() => { title.style.opacity = 1; text.style.opacity = 1; }, 1200);
+        setTimeout(() => { showTab("none"); showNavTab("space-tab"); }, 3000);
+        setTimeout(() => { title.style.opacity = 0; text.style.opacity = 0; }, 4700);
+        setTimeout(() => hint1.style.opacity = 1, 6200);
+        setTimeout(() => hint2.style.opacity = 1, 10200);
+        setTimeout(() => { hint1.style.opacity = 0; hint2.style.opacity = 0; }, 17000);
+        setTimeout(() => { screen.style.transition = "opacity 2.5s"; screen.style.opacity = 0; }, 18500);
+        setTimeout(() => { screen.remove(); portalEntering = false; }, 21100);
         return;
     }
-    // black and "Coming Soon..." in, a second later the v0.4 line in, 2 seconds of both, then everything out
     setTimeout(() => screen.style.opacity = 1, 20);
     setTimeout(() => text.style.opacity = 1, 2000);
     setTimeout(() => { screen.style.transition = "opacity 2.5s"; screen.style.opacity = 0; }, 5000);
     setTimeout(() => { screen.remove(); portalEntering = false; }, 7600);
 }
 
-// the core of the wheel: every synergy boost at once
 function synergyText() {
     return "<b style='color: #c9b8ff;'>Synergy</b><br><span style='font-size: 13px;'>" + SHARDS.map(shard => {
         let next = nextShard(shard);
@@ -186,10 +179,8 @@ addLayer("sh", {
         let img = tmp.sh.image;
         let url = x => x ? 'url("' + new URL(x, document.baseURI).href + '")' : "none";
         return {
-            // under the colored portal the gradient would peek out along the edge, so go dark there
             "--node-color": img && img.includes("portal") && options.nodeIcons !== "clear" ? "#1a1a1a" : SHARD_GRADIENT,
             "background-image": url(img) + ", " + SHARD_GRADIENT,
-            // round node: start the gradient under the border too, else it tiles and the edge shows other colors
             "background-origin": "border-box",
             "background-repeat": "no-repeat",
             "--icon-size": img && img.includes("portal") ? "100%" : "92%",

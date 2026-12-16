@@ -9,7 +9,6 @@ var layoutInfo = {
 }
 
 
-// A "ghost" layer which offsets other layers in the tree
 addNode("blank", {
     layerShown: "ghost",
 }, 

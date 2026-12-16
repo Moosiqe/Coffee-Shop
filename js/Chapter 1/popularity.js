@@ -81,7 +81,6 @@ addLayer("p", {
         if (!player.p.customers.eq(player.p.customers) || player.p.customers.mag === Infinity) player.p.customers = new Decimal(0);
         if (!player.p.vipCustomers.eq(player.p.vipCustomers) || player.p.vipCustomers.mag === Infinity) player.p.vipCustomers = new Decimal(0);
         if (player.p.unlocked) {
-            // VIPs are based on the customers you had at the start of this tick
             player.p.vipCustomers = player.p.vipCustomers.add(getVipGain().times(diff));
             player.p.customers = player.p.customers.add(getCustomerGain().times(diff));
         }
@@ -165,7 +164,6 @@ addLayer("p", {
             cost: new Decimal(15),
             effect() {
                 let baseEffect = boostCustomers().add(1).pow(0.21);
-                // 5k Data milestone weakens the softcap
                 let power = hasMilestone('dev', 1) ? 0.45 : 0.05;
                 return softcap(baseEffect, new Decimal("1e50"), new Decimal(power));
             },
@@ -239,7 +237,6 @@ addLayer("p", {
             cost: new Decimal(1e10),
             effect() {
                 let baseEffect = boostCustomers().add(1).pow(0.32);
-                // 5k Data milestone weakens the softcap
                 let power = hasMilestone('dev', 1) ? 0.40 : 0.05;
                 return softcap(baseEffect, new Decimal("1e100"), new Decimal(power));
             },

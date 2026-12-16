@@ -1,4 +1,3 @@
-// Leftover part of a buy when trial speed isn't a whole number
 let baristaAutoBuys = 0;
 
 const DRINK_BUTTON_STYLE = { "width": "90px", "height": "40px", "min-height": "40px", "margin": "4px", "font-size": "11px", "--button-color": "#E67E22" };
@@ -93,7 +92,6 @@ addLayer("b", {
                     "Best Tips: " + format(player.jb.tipsBest, 1) + " (x" + format(getTipsBeanMult(), 2) + " Jelly Beans)";
             }],
             "blank",
-            // the Tip upgrades are Jelly Bean buyables, since the Barista layer resets in trials
             ["layer-proxy", ["jb", [["row", [["buyable", 91], ["blank", ["8px", "10px"]], ["buyable", 92], ["blank", ["8px", "10px"]], ["buyable", 93], ["blank", ["8px", "10px"]], ["buyable", 94], ["blank", ["8px", "10px"]], ["buyable", 95]]]]]],
         ],
       },
